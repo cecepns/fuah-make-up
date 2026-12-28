@@ -18,6 +18,7 @@ import GownImage from '@/components/common/GownImage';
 import Pagination from '@/components/common/Pagination';
 import EmptyState from '@/components/common/EmptyState';
 import Modal from '@/components/common/Modal';
+import ReceiptModal from '@/components/common/ReceiptModal';
 import { SkeletonGrid } from '@/components/common/LoadingState';
 import { useDebounce } from '@/hooks/useDebounce';
 import { request, getErrorMessage } from '@/utils/request';
@@ -51,8 +52,9 @@ export default function PosRentalPage() {
   const [notes, setNotes] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
-  // Mobile checkout modal
+  // Mobile checkout modal & receipt modal
   const [mobileCheckoutOpen, setMobileCheckoutOpen] = useState(false);
+  const [receiptData, setReceiptData] = useState(null);
 
   const dateStr = toISODate(selectedDate);
 
@@ -186,6 +188,25 @@ export default function PosRentalPage() {
       };
       const res = await request.post(API_ENDPOINTS.BOOKINGS.CREATE_BATCH, payload);
       toast.success(res.message || 'Booking berhasil disimpan!');
+
+      const firstCode = res.data?.[0]?.booking_code || `BK-${dateStr.replace(/-/g, '')}`;
+      setReceiptData({
+        booking_code: res.data?.length > 1 ? `${firstCode} (+${res.data.length - 1})` : firstCode,
+        customer_name: customerName.trim(),
+        customer_phone: customerPhone.trim(),
+        rental_date: dateStr,
+        return_date: returnDate ? toISODate(returnDate) : null,
+        total_price: totalPrice,
+        dp_amount: paymentStatus === 'lunas' ? totalPrice : Number(dpAmount) || 0,
+        payment_status: paymentStatus,
+        notes: notes.trim(),
+        items: cart.map((g) => ({
+          gown_name: g.name,
+          gown_code: g.code,
+          rental_price: g.rental_price,
+        })),
+      });
+
       setCart([]);
       setCustomerName('');
       setCustomerPhone('');
@@ -607,6 +628,13 @@ export default function PosRentalPage() {
       >
         {renderCheckoutForm(true)}
       </Modal>
+
+      {/* RECEIPT MODAL (Bluetooth Thermal / Manual Print) */}
+      <ReceiptModal
+        isOpen={Boolean(receiptData)}
+        onClose={() => setReceiptData(null)}
+        receipt={receiptData}
+      />
     </div>
   );
 }

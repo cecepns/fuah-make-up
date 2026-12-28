@@ -1,9 +1,10 @@
 import { useState, useEffect, useCallback } from 'react';
-import { Search, Pencil, Trash2, Phone } from 'lucide-react';
+import { Search, Pencil, Trash2, Phone, Printer } from 'lucide-react';
 import toast from 'react-hot-toast';
 import DatePickerInput from '@/components/common/DatePickerInput';
 import SelectInput from '@/components/common/SelectInput';
 import Pagination from '@/components/common/Pagination';
+import ReceiptModal from '@/components/common/ReceiptModal';
 import EmptyState from '@/components/common/EmptyState';
 import { LoadingSpinner } from '@/components/common/LoadingState';
 import GownImage from '@/components/common/GownImage';
@@ -26,6 +27,7 @@ export default function BookingsPage() {
 
   const [modalOpen, setModalOpen] = useState(false);
   const [editingBooking, setEditingBooking] = useState(null);
+  const [receiptBooking, setReceiptBooking] = useState(null);
 
   const fetchBookings = useCallback(async () => {
     setLoading(true);
@@ -191,6 +193,25 @@ export default function BookingsPage() {
                         <div className="inline-flex items-center gap-1.5">
                           <button
                             type="button"
+                            onClick={() =>
+                              setReceiptBooking({
+                                ...item,
+                                items: [
+                                  {
+                                    gown_name: item.gown_name,
+                                    gown_code: item.gown_code,
+                                    rental_price: item.total_price,
+                                  },
+                                ],
+                              })
+                            }
+                            className="p-2 rounded-lg text-stone-600 hover:text-emerald-700 hover:bg-emerald-50 transition-colors"
+                            title="Cetak Struk"
+                          >
+                            <Printer className="w-4 h-4" />
+                          </button>
+                          <button
+                            type="button"
                             onClick={() => {
                               setEditingBooking(item);
                               setModalOpen(true);
@@ -233,6 +254,12 @@ export default function BookingsPage() {
         onClose={() => setModalOpen(false)}
         booking={editingBooking}
         onSuccess={fetchBookings}
+      />
+
+      <ReceiptModal
+        isOpen={Boolean(receiptBooking)}
+        onClose={() => setReceiptBooking(null)}
+        receipt={receiptBooking}
       />
     </div>
   );

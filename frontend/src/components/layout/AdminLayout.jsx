@@ -170,10 +170,7 @@ export default function AdminLayout() {
           >
             <Menu className="w-5 h-5" />
           </button>
-          <div className="flex items-center gap-2">
-            <img src="/logo.png" alt="Fuah Makeup" className="h-8 w-auto object-contain" />
-            <span className="text-sm font-bold text-stone-900">Fuah Makeup</span>
-          </div>
+          <img src="/logo.png" alt="Fuah Makeup" className="h-9 w-auto object-contain" />
           <div className="w-8" />
         </header>
 
