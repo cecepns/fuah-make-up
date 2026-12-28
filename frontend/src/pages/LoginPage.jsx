@@ -8,8 +8,8 @@ import { getErrorMessage } from '@/utils/request';
 export default function LoginPage() {
   const { login } = useAuth();
   const navigate = useNavigate();
-  const [email, setEmail] = useState('admin@fuahmakeup.com');
-  const [password, setPassword] = useState('admin123');
+  const [email, setEmail] = useState(''); //admin@fuahmakeup.com
+  const [password, setPassword] = useState(''); //admin123
   const [submitting, setSubmitting] = useState(false);
 
   const handleSubmit = async (e) => {
