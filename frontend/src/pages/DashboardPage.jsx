@@ -71,11 +71,9 @@ export default function DashboardPage() {
         {stats.map((s) => (
           <div
             key={s.label}
-            className="bg-white rounded-2xl border border-stone-200/80 p-4 sm:p-5 shadow-[0_2px_12px_-4px_rgba(28,25,23,0.06)] hover:shadow-md transition-shadow"
+            className="bg-white rounded-2xl border border-stone-200/80 p-4 sm:p-5"
           >
-            <div className="w-12 h-12 rounded-2xl bg-white border border-stone-100 flex items-center justify-center mb-3 shadow-sm">
-              <img src={s.iconImg} alt="" className="w-9 h-9 object-contain drop-shadow-sm" />
-            </div>
+            <img src={s.iconImg} alt="" className="w-10 h-10 object-contain mb-3" />
             <p className="text-xs font-medium text-stone-500">{s.label}</p>
             <p className="text-lg sm:text-2xl font-bold text-stone-900 mt-1">{s.value}</p>
           </div>

@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { Download, Search, FileSpreadsheet, Wallet, CheckCircle2, Clock } from 'lucide-react';
+import { Download, Search } from 'lucide-react';
 import toast from 'react-hot-toast';
 import DatePickerInput from '@/components/common/DatePickerInput';
 import SelectInput from '@/components/common/SelectInput';
@@ -250,30 +250,22 @@ export default function ReportsPage() {
       {/* Summary Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="bg-white rounded-2xl border border-stone-200 p-4">
-          <div className="w-9 h-9 rounded-xl bg-stone-100 text-stone-700 flex items-center justify-center mb-2">
-            <FileSpreadsheet className="w-4 h-4" />
-          </div>
+          <img src="/assets/icon-3d-booking.png" alt="" className="w-9 h-9 object-contain mb-2" />
           <p className="text-xs text-stone-500">Total Transaksi</p>
           <p className="text-lg sm:text-xl font-bold text-stone-900 mt-0.5">{summary.total_transactions}</p>
         </div>
         <div className="bg-white rounded-2xl border border-stone-200 p-4">
-          <div className="w-9 h-9 rounded-xl bg-gold-50 text-gold-700 flex items-center justify-center mb-2">
-            <Wallet className="w-4 h-4" />
-          </div>
+          <img src="/assets/icon-3d-report.png" alt="" className="w-9 h-9 object-contain mb-2" />
           <p className="text-xs text-stone-500">Total Omzet (Non-Batal)</p>
           <p className="text-lg sm:text-xl font-bold text-stone-900 mt-0.5">{formatRupiah(summary.total_revenue)}</p>
         </div>
         <div className="bg-white rounded-2xl border border-stone-200 p-4">
-          <div className="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center mb-2">
-            <CheckCircle2 className="w-4 h-4" />
-          </div>
+          <img src="/assets/icon-3d-pos.png" alt="" className="w-9 h-9 object-contain mb-2" />
           <p className="text-xs text-stone-500">Uang Masuk (DP/Lunas)</p>
           <p className="text-lg sm:text-xl font-bold text-emerald-700 mt-0.5">{formatRupiah(summary.total_paid)}</p>
         </div>
         <div className="bg-white rounded-2xl border border-stone-200 p-4">
-          <div className="w-9 h-9 rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center mb-2">
-            <Clock className="w-4 h-4" />
-          </div>
+          <img src="/assets/icon-3d-users.png" alt="" className="w-9 h-9 object-contain mb-2" />
           <p className="text-xs text-stone-500">Sisa Pelunasan</p>
           <p className="text-lg sm:text-xl font-bold text-amber-700 mt-0.5">{formatRupiah(summary.total_remaining)}</p>
         </div>
