@@ -38,4 +38,10 @@ export const API_ENDPOINTS = {
   REPORTS: {
     BOOKINGS: '/reports/bookings',
   },
+  INVOICES: {
+    LIST: '/invoices',
+    CREATE: '/invoices',
+    UPDATE: (id) => `/invoices/${id}`,
+    DELETE: (id) => `/invoices/${id}`,
+  },
 };

@@ -9,6 +9,7 @@ const NAV_ITEMS = [
   { to: '/dashboard', label: 'Dashboard', shortLabel: 'Dashboard', iconImg: '/assets/icon-3d-dashboard.png' },
   { to: '/bookings', label: 'Daftar Booking', shortLabel: 'Booking', iconImg: '/assets/icon-3d-booking.png' },
   { to: '/gowns', label: 'Kelola Gaun', shortLabel: 'Gaun', iconImg: '/assets/icon-3d-dress.png' },
+  { to: '/invoices', label: 'Tagihan Invoice', shortLabel: 'Invoice', iconImg: '/assets/icon-3d-report.png' },
   { to: '/reports', label: 'Laporan', shortLabel: 'Laporan', iconImg: '/assets/icon-3d-report.png', adminOnly: true },
   { to: '/users', label: 'Management Users', shortLabel: 'Users', iconImg: '/assets/icon-3d-users.png', adminOnly: true },
 ];

@@ -1806,6 +1806,229 @@ app.delete('/api/categories/:id', authenticate, async (req, res) => {
   }
 });
 
+// ==========================================
+// INVOICES ROUTES
+// ==========================================
+app.get('/api/invoices', authenticate, async (req, res) => {
+  try {
+    const { page, limit, offset } = parsePagination(req.query);
+    const search = sanitizeString(req.query.search);
+    const paymentStatus = sanitizeString(req.query.payment_status);
+
+    const conditions = [];
+    const params = [];
+
+    if (search) {
+      conditions.push('(invoice_code LIKE ? OR customer_name LIKE ? OR customer_phone LIKE ? OR package_title LIKE ?)');
+      const term = `%${search}%`;
+      params.push(term, term, term, term);
+    }
+
+    if (paymentStatus && paymentStatus !== 'all') {
+      conditions.push('payment_status = ?');
+      params.push(paymentStatus);
+    }
+
+    const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
+
+    const [countRows] = await pool.query(`SELECT COUNT(*) AS total FROM invoices ${whereClause}`, params);
+    const total = Number(countRows[0].total || 0);
+    const totalPages = Math.max(1, Math.ceil(total / limit));
+
+    const [rows] = await pool.query(
+      `SELECT * FROM invoices ${whereClause} ORDER BY id DESC LIMIT ? OFFSET ?`,
+      [...params, limit, offset]
+    );
+
+    const formatted = rows.map((r) => {
+      let parsedItems = {};
+      try {
+        parsedItems = typeof r.items_json === 'string' ? JSON.parse(r.items_json) : r.items_json || {};
+      } catch {
+        parsedItems = {};
+      }
+      return {
+        ...r,
+        items: parsedItems,
+        subtotal: Number(r.subtotal),
+        discount: Number(r.discount),
+        total_amount: Number(r.total_amount),
+        dp_amount: Number(r.dp_amount),
+      };
+    });
+
+    res.json({
+      success: true,
+      data: formatted,
+      pagination: { page, limit, total, totalPages },
+    });
+  } catch (err) {
+    res.status(500).json({ success: false, message: 'Gagal memuat data invoice', error: err.message });
+  }
+});
+
+app.post('/api/invoices', authenticate, async (req, res) => {
+  try {
+    const customer_name = sanitizeString(req.body.customer_name);
+    const customer_phone = sanitizeString(req.body.customer_phone);
+    const event_date = sanitizeString(req.body.event_date) || null;
+    const package_title = sanitizeString(req.body.package_title) || 'Paket Wedding & Makeup';
+    const items = req.body.items && typeof req.body.items === 'object' ? req.body.items : {};
+
+    const harga = Number(items.harga) || 0;
+    const gaun_premium = Number(items.gaun_premium) || 0;
+    const makeup_tambahan = Number(items.makeup_tambahan) || 0;
+    const henna = Number(items.henna) || 0;
+    const transport = Number(items.transport) || 0;
+    const lainnya = Number(items.lainnya) || 0;
+
+    const total_amount = harga + gaun_premium + makeup_tambahan + henna + transport + lainnya;
+    const dp_amount = Number(req.body.dp_amount) || 0;
+    const notes = sanitizeString(req.body.notes);
+
+    if (!customer_name) {
+      return res.status(400).json({ success: false, message: 'Nama klien / penyewa wajib diisi' });
+    }
+
+    let payment_status = 'belum_lunas';
+    if (total_amount > 0 && dp_amount >= total_amount) payment_status = 'lunas';
+    else if (dp_amount > 0) payment_status = 'dp';
+
+    const todayCompact = new Date().toISOString().slice(0, 10).replace(/-/g, '');
+    const invoice_code = `INV-${todayCompact}-${Math.floor(100 + Math.random() * 900)}`;
+
+    const itemsPayload = {
+      harga,
+      gaun_premium,
+      makeup_tambahan,
+      henna,
+      transport,
+      lainnya,
+    };
+
+    const [result] = await pool.query(
+      `INSERT INTO invoices (invoice_code, customer_name, customer_phone, event_date, package_title, items_json, subtotal, discount, total_amount, dp_amount, payment_status, notes)
+       VALUES (?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?)`,
+      [
+        invoice_code,
+        customer_name,
+        customer_phone,
+        event_date,
+        package_title,
+        JSON.stringify(itemsPayload),
+        total_amount,
+        total_amount,
+        dp_amount,
+        payment_status,
+        notes,
+      ]
+    );
+
+    const [created] = await pool.query('SELECT * FROM invoices WHERE id = ?', [result.insertId]);
+    res.status(201).json({
+      success: true,
+      message: 'Invoice berhasil dibuat',
+      data: {
+        ...created[0],
+        items: itemsPayload,
+        total_amount: Number(created[0].total_amount),
+        dp_amount: Number(created[0].dp_amount),
+      },
+    });
+  } catch (err) {
+    res.status(500).json({ success: false, message: 'Gagal membuat invoice', error: err.message });
+  }
+});
+
+app.put('/api/invoices/:id', authenticate, async (req, res) => {
+  try {
+    const id = req.params.id;
+    const [existingRows] = await pool.query('SELECT * FROM invoices WHERE id = ? LIMIT 1', [id]);
+    if (existingRows.length === 0) {
+      return res.status(404).json({ success: false, message: 'Invoice tidak ditemukan' });
+    }
+    const existing = existingRows[0];
+
+    const customer_name = sanitizeString(req.body.customer_name || existing.customer_name);
+    const customer_phone =
+      req.body.customer_phone !== undefined ? sanitizeString(req.body.customer_phone) : existing.customer_phone;
+    const event_date =
+      req.body.event_date !== undefined ? sanitizeString(req.body.event_date) || null : existing.event_date;
+    const package_title = sanitizeString(req.body.package_title || existing.package_title);
+    const items = req.body.items && typeof req.body.items === 'object' ? req.body.items : {};
+
+    const harga = Number(items.harga) || 0;
+    const gaun_premium = Number(items.gaun_premium) || 0;
+    const makeup_tambahan = Number(items.makeup_tambahan) || 0;
+    const henna = Number(items.henna) || 0;
+    const transport = Number(items.transport) || 0;
+    const lainnya = Number(items.lainnya) || 0;
+
+    const total_amount = harga + gaun_premium + makeup_tambahan + henna + transport + lainnya;
+    const dp_amount = req.body.dp_amount !== undefined ? Number(req.body.dp_amount) || 0 : Number(existing.dp_amount);
+    const notes = req.body.notes !== undefined ? sanitizeString(req.body.notes) : existing.notes;
+
+    let payment_status = 'belum_lunas';
+    if (total_amount > 0 && dp_amount >= total_amount) payment_status = 'lunas';
+    else if (dp_amount > 0) payment_status = 'dp';
+
+    const itemsPayload = {
+      harga,
+      gaun_premium,
+      makeup_tambahan,
+      henna,
+      transport,
+      lainnya,
+    };
+
+    await pool.query(
+      `UPDATE invoices
+       SET customer_name = ?, customer_phone = ?, event_date = ?, package_title = ?, items_json = ?,
+           subtotal = ?, total_amount = ?, dp_amount = ?, payment_status = ?, notes = ?
+       WHERE id = ?`,
+      [
+        customer_name,
+        customer_phone,
+        event_date,
+        package_title,
+        JSON.stringify(itemsPayload),
+        total_amount,
+        total_amount,
+        dp_amount,
+        payment_status,
+        notes,
+        id,
+      ]
+    );
+
+    const [updated] = await pool.query('SELECT * FROM invoices WHERE id = ?', [id]);
+    res.json({
+      success: true,
+      message: 'Invoice berhasil diperbarui',
+      data: {
+        ...updated[0],
+        items: itemsPayload,
+        total_amount: Number(updated[0].total_amount),
+        dp_amount: Number(updated[0].dp_amount),
+      },
+    });
+  } catch (err) {
+    res.status(500).json({ success: false, message: 'Gagal memperbarui invoice', error: err.message });
+  }
+});
+
+app.delete('/api/invoices/:id', authenticate, async (req, res) => {
+  try {
+    const [result] = await pool.query('DELETE FROM invoices WHERE id = ?', [req.params.id]);
+    if (result.affectedRows === 0) {
+      return res.status(404).json({ success: false, message: 'Invoice tidak ditemukan' });
+    }
+    res.json({ success: true, message: 'Invoice berhasil dihapus' });
+  } catch (err) {
+    res.status(500).json({ success: false, message: 'Gagal menghapus invoice', error: err.message });
+  }
+});
+
 // Global Error Handler (including Multer errors)
 app.use((err, _req, res, _next) => {
   if (err instanceof multer.MulterError) {

@@ -9,6 +9,7 @@ import GownsPage from '@/pages/GownsPage';
 import DashboardPage from '@/pages/DashboardPage';
 import ReportsPage from '@/pages/ReportsPage';
 import UsersPage from '@/pages/UsersPage';
+import InvoicesPage from '@/pages/InvoicesPage';
 import { LoadingSpinner } from '@/components/common/LoadingState';
 
 function ProtectedRoute({ children }) {
@@ -69,6 +70,7 @@ export default function App() {
             <Route path="/" element={<PosRentalPage />} />
             <Route path="/bookings" element={<BookingsPage />} />
             <Route path="/gowns" element={<GownsPage />} />
+            <Route path="/invoices" element={<InvoicesPage />} />
             <Route path="/categories" element={<Navigate to="/gowns" replace />} />
             <Route path="/dashboard" element={<DashboardPage />} />
             <Route
