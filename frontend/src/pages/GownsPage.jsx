@@ -11,8 +11,14 @@ import {
   Ban,
   Sparkles,
   Crown,
+  Eye,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
+import Lightbox from 'yet-another-react-lightbox';
+import Captions from 'yet-another-react-lightbox/plugins/captions';
+import Zoom from 'yet-another-react-lightbox/plugins/zoom';
+import 'yet-another-react-lightbox/styles.css';
+import 'yet-another-react-lightbox/plugins/captions.css';
 import DatePickerInput from '@/components/common/DatePickerInput';
 import SelectInput from '@/components/common/SelectInput';
 import GownImage from '@/components/common/GownImage';
@@ -25,7 +31,7 @@ import CategoryFormModal from '@/components/categories/CategoryFormModal';
 import { useDebounce } from '@/hooks/useDebounce';
 import { request, getErrorMessage } from '@/utils/request';
 import { API_ENDPOINTS } from '@/utils/endpoints';
-import { toISODate, formatDateID } from '@/utils/format';
+import { toISODate, formatDateID, resolveImageUrl } from '@/utils/format';
 
 export default function GownsPage({
   itemType = 'baju_pengantin',
@@ -59,6 +65,7 @@ export default function GownsPage({
 
   const [gownModalOpen, setGownModalOpen] = useState(false);
   const [editingGown, setEditingGown] = useState(null);
+  const [lightboxIndex, setLightboxIndex] = useState(-1);
 
   const dateStr = toISODate(selectedDate);
 
@@ -396,7 +403,7 @@ export default function GownsPage({
           ) : (
             <div className="space-y-4">
               <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
-                {gowns.map((gown) => {
+                {gowns.map((gown, idx) => {
                   const isBooked = gown.is_booked;
                   const isPremium = gown.tier === 'Premium';
 
@@ -409,13 +416,21 @@ export default function GownsPage({
                           : 'bg-white border-stone-200/90 hover:shadow-md'
                       }`}
                     >
-                      {/* Photo */}
-                      <div className="relative aspect-[3/4] w-full overflow-hidden bg-stone-100">
+                      {/* Photo (clickable to open Lightbox) */}
+                      <div
+                        onClick={() => setLightboxIndex(idx)}
+                        role="button"
+                        tabIndex={0}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' || e.key === ' ') setLightboxIndex(idx);
+                        }}
+                        className="relative aspect-[3/4] w-full overflow-hidden bg-stone-100 cursor-pointer group"
+                      >
                         <GownImage
                           src={gown.image_url}
                           alt={gown.name}
-                          className={`w-full h-full object-cover transition-all ${
-                            isBooked ? 'grayscale opacity-45' : ''
+                          className={`w-full h-full object-cover transition-all duration-300 ${
+                            isBooked ? 'grayscale opacity-45' : 'group-hover:scale-105'
                           }`}
                         />
 
@@ -474,28 +489,39 @@ export default function GownsPage({
                           </div>
                         </div>
 
-                        <div className="flex items-center justify-end gap-1 pt-2 border-t border-stone-100">
+                        <div className="flex items-center justify-between gap-1 pt-2 border-t border-stone-100">
                           <button
                             type="button"
-                            onClick={() => {
-                              setEditingGown(gown);
-                              setGownModalOpen(true);
-                            }}
-                            className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-medium text-stone-500 hover:text-gold-700 hover:bg-gold-50 transition-colors"
-                            title="Edit Gaun"
+                            onClick={() => setLightboxIndex(idx)}
+                            className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-medium text-stone-600 hover:text-blue-700 hover:bg-blue-50 transition-colors"
+                            title="Lihat Detail"
                           >
-                            <Pencil className="w-3.5 h-3.5" />
-                            <span>Edit</span>
+                            <Eye className="w-3.5 h-3.5" />
+                            <span>Lihat</span>
                           </button>
-                          <button
-                            type="button"
-                            onClick={() => handleDeleteGown(gown)}
-                            className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-medium text-stone-500 hover:text-red-600 hover:bg-red-50 transition-colors"
-                            title="Hapus Gaun"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                            <span>Hapus</span>
-                          </button>
+                          <div className="inline-flex items-center gap-0.5">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setEditingGown(gown);
+                                setGownModalOpen(true);
+                              }}
+                              className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-medium text-stone-500 hover:text-gold-700 hover:bg-gold-50 transition-colors"
+                              title="Edit"
+                            >
+                              <Pencil className="w-3.5 h-3.5" />
+                              <span className="hidden sm:inline">Edit</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteGown(gown)}
+                              className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-medium text-stone-500 hover:text-red-600 hover:bg-red-50 transition-colors"
+                              title="Hapus"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                              <span className="hidden sm:inline">Hapus</span>
+                            </button>
+                          </div>
                         </div>
                       </div>
                     </div>
@@ -535,6 +561,28 @@ export default function GownsPage({
         initialData={editingFolder}
         itemType={itemType}
         onSuccess={fetchFolders}
+      />
+
+      {/* Lightbox Gallery Preview (Prev / Next / Zoom / Captions) */}
+      <Lightbox
+        open={lightboxIndex >= 0}
+        close={() => setLightboxIndex(-1)}
+        index={lightboxIndex}
+        plugins={[Captions, Zoom]}
+        captions={{ descriptionTextAlign: 'center' }}
+        slides={gowns.map((g) => ({
+          src: resolveImageUrl(g.image_url) || '/assets/icon-3d-dress.png',
+          title: `${g.code} — ${g.name}`,
+          description: [
+            `Uk. ${g.size}${g.color ? ` • ${g.color}` : ''} • Gaun ${g.tier || 'Reguler'}`,
+            g.is_booked
+              ? `Status (${formatDateID(dateStr)}): TERBOOKING (${g.booked_by || 'Pelanggan'})`
+              : `Status (${formatDateID(dateStr)}): READY`,
+            g.description || '',
+          ]
+            .filter(Boolean)
+            .join('\n'),
+        }))}
       />
     </div>
   );
