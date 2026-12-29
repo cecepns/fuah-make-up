@@ -433,54 +433,55 @@ export default function GownsPage() {
                       </div>
 
                       {/* Footer: Name + Tier (Premium / Reguler) + Actions (NO PRICE) */}
-                      <div className="p-3.5 flex-1 flex flex-col justify-between gap-2.5">
+                      <div className="p-3 sm:p-3.5 flex-1 flex flex-col justify-between gap-2.5">
                         <div>
                           <h3
-                            className={`text-sm font-bold line-clamp-2 ${
+                            className={`text-xs sm:text-sm font-bold line-clamp-2 ${
                               isBooked ? 'text-stone-500' : 'text-stone-900'
                             }`}
                           >
                             {gown.name}
                           </h3>
-                          <p className="text-[11px] text-stone-500 mt-0.5">
+                          <p className="text-[11px] text-stone-500 mt-0.5 truncate">
                             Uk. {gown.size}
                             {gown.color ? ` • ${gown.color}` : ''}
                           </p>
+                          <div className="mt-2">
+                            <span
+                              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-bold whitespace-nowrap ${
+                                isPremium
+                                  ? 'bg-amber-100 text-amber-800 border border-amber-200'
+                                  : 'bg-stone-100 text-stone-700 border border-stone-200'
+                              }`}
+                            >
+                              {isPremium && <Crown className="w-2.5 h-2.5 flex-shrink-0" />}
+                              Gaun {gown.tier || 'Reguler'}
+                            </span>
+                          </div>
                         </div>
 
-                        <div className="flex items-center justify-between gap-2 pt-2 border-t border-stone-100">
-                          <span
-                            className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold ${
-                              isPremium
-                                ? 'bg-amber-100 text-amber-800 border border-amber-200'
-                                : 'bg-stone-100 text-stone-700 border border-stone-200'
-                            }`}
+                        <div className="flex items-center justify-end gap-1 pt-2 border-t border-stone-100">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEditingGown(gown);
+                              setGownModalOpen(true);
+                            }}
+                            className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-medium text-stone-500 hover:text-gold-700 hover:bg-gold-50 transition-colors"
+                            title="Edit Gaun"
                           >
-                            {isPremium && <Crown className="w-3 h-3" />}
-                            Gaun {gown.tier || 'Reguler'}
-                          </span>
-
-                          <div className="inline-flex items-center gap-1">
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setEditingGown(gown);
-                                setGownModalOpen(true);
-                              }}
-                              className="p-1.5 rounded-lg text-stone-500 hover:text-gold-700 hover:bg-gold-50 transition-colors"
-                              title="Edit Gaun"
-                            >
-                              <Pencil className="w-3.5 h-3.5" />
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => handleDeleteGown(gown)}
-                              className="p-1.5 rounded-lg text-stone-500 hover:text-red-600 hover:bg-red-50 transition-colors"
-                              title="Hapus Gaun"
-                            >
-                              <Trash2 className="w-3.5 h-3.5" />
-                            </button>
-                          </div>
+                            <Pencil className="w-3.5 h-3.5" />
+                            <span>Edit</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteGown(gown)}
+                            className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-medium text-stone-500 hover:text-red-600 hover:bg-red-50 transition-colors"
+                            title="Hapus Gaun"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                            <span>Hapus</span>
+                          </button>
                         </div>
                       </div>
                     </div>
