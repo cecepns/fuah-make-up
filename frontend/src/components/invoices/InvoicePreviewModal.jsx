@@ -93,21 +93,14 @@ export default function InvoicePreviewModal({ isOpen, onClose, invoice }) {
         >
           {/* Brand Header */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-stone-200">
-            <div className="flex items-center gap-3">
-              <img src="/logo.png" alt="Fuah Makeup" className="h-14 w-auto object-contain" />
-              <div>
-                <h2 className="text-lg font-bold text-stone-900">Fuah Makeup</h2>
-                <p className="text-xs text-gold-700 font-semibold">Wedding Makeup &amp; Gallery</p>
-                <p className="text-[11px] text-stone-500 mt-0.5">WA: 0857-7898-4046 • IG: @fuah_makeup</p>
-              </div>
-            </div>
-            <div className="sm:text-right">
-              <span className="inline-block px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider bg-gold-50 text-gold-800 border border-gold-200">
+            <img src="/logo.png" alt="Fuah Makeup" className="h-16 w-auto object-contain self-start" />
+            <div className="sm:text-right flex-shrink-0">
+              <span className="inline-block px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider bg-gold-50 text-gold-800 border border-gold-200 whitespace-nowrap">
                 INVOICE TAGIHAN
               </span>
-              <p className="text-sm font-bold text-stone-900 mt-1.5">{invoice.invoice_code}</p>
+              <p className="text-sm font-bold text-stone-900 mt-1.5 whitespace-nowrap">{invoice.invoice_code}</p>
               {invoice.event_date && (
-                <p className="text-xs text-stone-500">Acara: {formatDateID(invoice.event_date)}</p>
+                <p className="text-xs text-stone-500 whitespace-nowrap">Acara: {formatDateID(invoice.event_date)}</p>
               )}
             </div>
           </div>
@@ -153,7 +146,7 @@ export default function InvoicePreviewModal({ isOpen, onClose, invoice }) {
               {invoice.notes && (
                 <div className="text-xs text-stone-600 bg-stone-50 rounded-xl p-3 border border-stone-200/70">
                   <p className="font-bold text-stone-700 mb-0.5">Catatan:</p>
-                  <p>{invoice.notes}</p>
+                  <p className="whitespace-pre-line">{invoice.notes}</p>
                 </div>
               )}
             </div>

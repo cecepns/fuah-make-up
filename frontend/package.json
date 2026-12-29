@@ -12,6 +12,7 @@
     "@point-of-sale/receipt-printer-encoder": "^4.0.1",
     "@point-of-sale/webbluetooth-receipt-printer": "^2.1.0",
     "axios": "^1.7.7",
+    "compressorjs": "^1.4.0",
     "html-to-image": "^2.3.71",
     "jspdf": "^4.2.1",
     "lucide-react": "^0.453.0",

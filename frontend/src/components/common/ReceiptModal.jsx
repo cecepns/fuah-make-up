@@ -90,7 +90,7 @@ export default function ReceiptModal({ isOpen, onClose, receipt }) {
           </div>
 
           {receipt.notes && (
-            <div className="border-t border-dashed border-stone-300 pt-2 text-[11px] text-stone-600">
+            <div className="border-t border-dashed border-stone-300 pt-2 text-[11px] text-stone-600 whitespace-pre-line">
               Catatan: {receipt.notes}
             </div>
           )}

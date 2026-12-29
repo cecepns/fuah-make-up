@@ -6,6 +6,7 @@ import SelectInput from '@/components/common/SelectInput';
 import { request, getErrorMessage } from '@/utils/request';
 import { API_ENDPOINTS } from '@/utils/endpoints';
 import { resolveImageUrl } from '@/utils/format';
+import { compressImage } from '@/utils/imageCompressor';
 
 const DEFAULT_CATEGORIES = ['Wedding', 'Kebaya', 'Gaun Pesta', 'Prewedding', 'Bridesmaid'];
 const SIZES = ['S', 'M', 'L', 'XL', 'XXL', 'All Size'];
@@ -74,15 +75,16 @@ export default function GownFormModal({ isOpen, onClose, initialData, defaultCat
     }
   }, [isOpen, initialData, defaultCategory]);
 
-  const handleFileChange = (e) => {
+  const handleFileChange = async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    if (file.size > 5 * 1024 * 1024) {
-      toast.error('Ukuran foto maksimal 5MB');
-      return;
+    try {
+      const compressedFile = await compressImage(file, 400 * 1024);
+      setImageFile(compressedFile);
+      setPreviewUrl(URL.createObjectURL(compressedFile));
+    } catch {
+      toast.error('Gagal memproses foto gaun');
     }
-    setImageFile(file);
-    setPreviewUrl(URL.createObjectURL(file));
   };
 
   const handleSubmit = async (e) => {
