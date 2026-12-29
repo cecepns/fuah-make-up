@@ -163,16 +163,16 @@ export default function GownsPage() {
               Pilih folder gaun untuk melihat koleksi foto, tipe (Premium/Reguler), dan status ketersediaan.
             </p>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap sm:flex-nowrap items-center gap-2.5 flex-shrink-0">
             <button
               type="button"
               onClick={() => {
                 setEditingFolder(null);
                 setFolderModalOpen(true);
               }}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl border border-stone-300 bg-white hover:bg-stone-50 text-stone-700 text-xs sm:text-sm font-semibold transition-colors"
+              className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-stone-300 bg-white hover:bg-stone-50 text-stone-700 text-xs sm:text-sm font-semibold whitespace-nowrap transition-colors"
             >
-              <FolderPlus className="w-4 h-4 text-gold-600" />
+              <FolderPlus className="w-4 h-4 text-gold-600 flex-shrink-0" />
               <span>Tambah Folder</span>
             </button>
             <button
@@ -181,9 +181,9 @@ export default function GownsPage() {
                 setEditingGown(null);
                 setGownModalOpen(true);
               }}
-              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-gold-600 hover:bg-gold-700 text-white text-xs sm:text-sm font-semibold shadow-sm transition-colors"
+              className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-gold-600 hover:bg-gold-700 text-white text-xs sm:text-sm font-semibold shadow-sm whitespace-nowrap transition-colors"
             >
-              <Plus className="w-4 h-4" />
+              <Plus className="w-4 h-4 flex-shrink-0" />
               <span>Tambah Gaun</span>
             </button>
           </div>
@@ -216,10 +216,10 @@ export default function GownsPage() {
               setEditingGown(null);
               setGownModalOpen(true);
             }}
-            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-gold-600 hover:bg-gold-700 text-white text-sm font-semibold shadow-sm transition-colors self-start sm:self-auto"
+            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-gold-600 hover:bg-gold-700 text-white text-sm font-semibold shadow-sm whitespace-nowrap flex-shrink-0 transition-colors self-start sm:self-auto"
           >
-            <Plus className="w-4 h-4" />
-            <span>Tambah Gaun ke Folder Ini</span>
+            <Plus className="w-4 h-4 flex-shrink-0" />
+            <span>Tambah Gaun</span>
           </button>
         </div>
       )}
