@@ -1,16 +1,58 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { Lock, Mail, Loader2, ArrowRight } from 'lucide-react';
+import { Lock, Mail, Loader2, ArrowRight, Download, Share } from 'lucide-react';
+import Modal from '@/components/common/Modal';
 import { useAuth } from '@/context/AuthContext';
 import { getErrorMessage } from '@/utils/request';
 
 export default function LoginPage() {
   const { login } = useAuth();
   const navigate = useNavigate();
-  const [email, setEmail] = useState(''); //admin@fuahmakeup.com
-  const [password, setPassword] = useState(''); //admin123
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [submitting, setSubmitting] = useState(false);
+
+  // PWA Install state
+  const [deferredPrompt, setDeferredPrompt] = useState(null);
+  const [isStandalone, setIsStandalone] = useState(false);
+  const [installGuideOpen, setInstallGuideOpen] = useState(false);
+
+  useEffect(() => {
+    const standalone =
+      window.matchMedia?.('(display-mode: standalone)')?.matches || window.navigator.standalone === true;
+    setIsStandalone(Boolean(standalone));
+
+    const handleBeforeInstallPrompt = (e) => {
+      e.preventDefault();
+      setDeferredPrompt(e);
+    };
+
+    const handleAppInstalled = () => {
+      setDeferredPrompt(null);
+      setIsStandalone(true);
+      toast.success('Aplikasi berhasil diinstall!');
+    };
+
+    window.addEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
+    window.addEventListener('appinstalled', handleAppInstalled);
+    return () => {
+      window.removeEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
+      window.removeEventListener('appinstalled', handleAppInstalled);
+    };
+  }, []);
+
+  const handleInstallClick = async () => {
+    if (deferredPrompt) {
+      deferredPrompt.prompt();
+      const { outcome } = await deferredPrompt.userChoice;
+      if (outcome === 'accepted') {
+        setDeferredPrompt(null);
+      }
+      return;
+    }
+    setInstallGuideOpen(true);
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -47,11 +89,16 @@ export default function LoginPage() {
       >
         <path d="M0,160 C180,80 340,260 520,180 C610,140 660,200 700,240 L700,320 L0,320 Z" />
       </svg>
+
       <div className="relative z-10 w-full max-w-md bg-white/95 backdrop-blur-sm rounded-3xl shadow-xl border border-stone-200/80 p-7 sm:p-9">
         <div className="flex flex-col items-center text-center mb-7">
-          <img src="/logo.png" alt="Fuah Makeup" className="h-24 w-auto object-contain mb-3" />
-          <h1 className="text-xl font-bold text-stone-900">Management Rental Gaun</h1>
-          <p className="text-xs text-stone-500 mt-1">Masuk untuk cek ketersediaan & kelola booking</p>
+          <img
+            src="/logo.png"
+            alt="Fuah Makeup"
+            className="h-24 w-auto max-w-full object-contain flex-shrink-0 mb-3"
+          />
+          <h1 className="text-xl font-bold text-stone-900">Management Gaun &amp; Perlengkapan</h1>
+          <p className="text-xs text-stone-500 mt-1">Masuk untuk cek ketersediaan &amp; kelola booking</p>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
@@ -63,7 +110,7 @@ export default function LoginPage() {
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="admin@fuahmakeup.com"
+                placeholder="Masukkan email Anda"
                 className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-stone-300 text-sm focus:outline-none focus:ring-2 focus:ring-gold-500"
                 required
               />
@@ -95,14 +142,59 @@ export default function LoginPage() {
             {!submitting && <ArrowRight className="w-4 h-4" />}
           </button>
         </form>
-
-        <div className="mt-6 pt-4 border-t border-stone-100 text-center">
-          <p className="text-[11px] text-stone-400">
-            Default Login: <span className="font-medium text-stone-600">admin@fuahmakeup.com</span> /{' '}
-            <span className="font-medium text-stone-600">admin123</span>
-          </p>
-        </div>
       </div>
+
+      {/* Floating PWA Install Button */}
+      {!isStandalone && (
+        <button
+          type="button"
+          onClick={handleInstallClick}
+          className="fixed bottom-5 right-5 z-40 inline-flex items-center gap-2 px-4 py-3 rounded-full bg-stone-900 hover:bg-stone-800 text-white text-xs sm:text-sm font-semibold shadow-xl border border-stone-700/50 transition-all hover:scale-105 active:scale-95"
+        >
+          <Download className="w-4 h-4 text-gold-400 flex-shrink-0" />
+          <span>Install Aplikasi</span>
+        </button>
+      )}
+
+      {/* Fallback Guide Modal for iOS Safari / browsers without native prompt */}
+      <Modal
+        isOpen={installGuideOpen}
+        onClose={() => setInstallGuideOpen(false)}
+        title="Install Aplikasi Fuah Makeup"
+        subtitle="Pasang aplikasi di layar utama HP atau Desktop Anda"
+        maxWidth="max-w-sm"
+      >
+        <div className="space-y-3 text-xs sm:text-sm text-stone-700">
+          <div className="p-3.5 rounded-xl bg-stone-50 border border-stone-200 space-y-1.5">
+            <p className="font-bold text-stone-900">Untuk iPhone / iPad (Safari):</p>
+            <p className="flex items-center gap-1.5">
+              1. Tap tombol <Share className="w-4 h-4 text-blue-600 inline flex-shrink-0" /> <strong>Share</strong> di
+              bagian bawah layar.
+            </p>
+            <p>
+              2. Pilih <strong>&ldquo;Add to Home Screen&rdquo;</strong> /{' '}
+              <strong>&ldquo;Tambahkan ke Layar Utama&rdquo;</strong>.
+            </p>
+          </div>
+
+          <div className="p-3.5 rounded-xl bg-stone-50 border border-stone-200 space-y-1.5">
+            <p className="font-bold text-stone-900">Untuk Android / Chrome:</p>
+            <p>1. Buka menu titik tiga (⋮) di pojok kanan atas browser.</p>
+            <p>
+              2. Pilih <strong>&ldquo;Install Aplikasi&rdquo;</strong> atau{' '}
+              <strong>&ldquo;Tambahkan ke Layar Utama&rdquo;</strong>.
+            </p>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setInstallGuideOpen(false)}
+            className="w-full py-2.5 rounded-xl bg-gold-600 hover:bg-gold-700 text-white text-xs font-semibold transition-colors"
+          >
+            Mengerti
+          </button>
+        </div>
+      </Modal>
     </div>
   );
 }

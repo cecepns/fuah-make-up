@@ -98,7 +98,11 @@ export default function InvoicePreviewModal({ isOpen, onClose, invoice }) {
     >
       {/* Brand Header */}
       <div className="flex flex-row items-center justify-between gap-4 pb-5 border-b border-stone-200">
-        <img src="/logo.png" alt="Fuah Makeup" className={`${isExport ? 'h-20' : 'h-14 sm:h-16'} w-auto object-contain`} />
+        <img
+          src="/logo.png"
+          alt="Fuah Makeup"
+          className={`${isExport ? 'h-20' : 'h-14 sm:h-16'} w-auto max-w-full object-contain flex-shrink-0`}
+        />
         <div className="text-right flex-shrink-0">
           <span className="inline-block px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider bg-gold-50 text-gold-800 border border-gold-200 whitespace-nowrap">
             INVOICE TAGIHAN
