@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import {
   Plus,
   Search,
@@ -27,14 +28,20 @@ import { API_ENDPOINTS } from '@/utils/endpoints';
 import { toISODate, formatDateID } from '@/utils/format';
 
 export default function GownsPage() {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const folderNameParam = searchParams.get('folder');
+
   // Level 1: Folder list state
-  const [selectedFolder, setSelectedFolder] = useState(null);
   const [folders, setFolders] = useState([]);
   const [folderSearch, setFolderSearch] = useState('');
   const debouncedFolderSearch = useDebounce(folderSearch, 350);
   const [folderLoading, setFolderLoading] = useState(true);
   const [folderModalOpen, setFolderModalOpen] = useState(false);
   const [editingFolder, setEditingFolder] = useState(null);
+
+  const selectedFolder = folderNameParam
+    ? folders.find((f) => f.name === folderNameParam) || { name: folderNameParam }
+    : null;
 
   // Level 2: Inside folder state
   const [selectedDate, setSelectedDate] = useState(() => new Date());
@@ -116,7 +123,7 @@ export default function GownsPage() {
 
   useEffect(() => {
     setPagination((prev) => ({ ...prev, page: 1 }));
-  }, [selectedFolder, dateStr, tierFilter, availabilityFilter, debouncedGownSearch]);
+  }, [folderNameParam, dateStr, tierFilter, availabilityFilter, debouncedGownSearch]);
 
   const handleDeleteFolder = (e, folder) => {
     e.stopPropagation();
@@ -194,7 +201,7 @@ export default function GownsPage() {
             <button
               type="button"
               onClick={() => {
-                setSelectedFolder(null);
+                setSearchParams({});
                 setGownSearch('');
                 setTierFilter('all');
                 setAvailabilityFilter('');
@@ -252,11 +259,11 @@ export default function GownsPage() {
               {folders.map((folder) => (
                 <div
                   key={folder.id}
-                  onClick={() => setSelectedFolder(folder)}
+                  onClick={() => setSearchParams({ folder: folder.name })}
                   role="button"
                   tabIndex={0}
                   onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ') setSelectedFolder(folder);
+                    if (e.key === 'Enter' || e.key === ' ') setSearchParams({ folder: folder.name });
                   }}
                   className="group text-left bg-white rounded-2xl border border-stone-200/90 p-4 sm:p-5 hover:border-gold-400 hover:shadow-md transition-all flex flex-col justify-between cursor-pointer"
                 >
