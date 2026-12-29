@@ -9,8 +9,8 @@ const NAV_ITEMS = [
   { to: '/dashboard', label: 'Dashboard', shortLabel: 'Dashboard', iconImg: '/assets/icon-3d-dashboard.png' },
   { to: '/bookings', label: 'Daftar Booking', shortLabel: 'Booking', iconImg: '/assets/icon-3d-booking.png' },
   { to: '/gowns', label: 'Kelola Gaun', shortLabel: 'Gaun', iconImg: '/assets/icon-3d-dress.png' },
-  { to: '/reports', label: 'Laporan', shortLabel: 'Laporan', iconImg: '/assets/icon-3d-report.png' },
-  { to: '/users', label: 'Management Users', shortLabel: 'Users', iconImg: '/assets/icon-3d-users.png' },
+  { to: '/reports', label: 'Laporan', shortLabel: 'Laporan', iconImg: '/assets/icon-3d-report.png', adminOnly: true },
+  { to: '/users', label: 'Management Users', shortLabel: 'Users', iconImg: '/assets/icon-3d-users.png', adminOnly: true },
 ];
 
 const BOTTOM_NAV_ITEMS = [
@@ -25,6 +25,9 @@ export default function AdminLayout() {
   const navigate = useNavigate();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
+
+  const isAdmin = user?.role === 'admin';
+  const visibleNavItems = NAV_ITEMS.filter((item) => !item.adminOnly || isAdmin);
 
   const handleLogout = () => {
     logout();
@@ -88,7 +91,7 @@ export default function AdminLayout() {
 
         {/* Nav Links with 3D Icons */}
         <nav className="flex-1 p-3 space-y-1.5 overflow-y-auto">
-          {NAV_ITEMS.map((item) => (
+          {visibleNavItems.map((item) => (
             <NavLink
               key={item.to}
               to={item.to}

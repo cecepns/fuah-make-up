@@ -29,6 +29,12 @@ function PublicRoute({ children }) {
   return isAuthenticated ? <Navigate to="/" replace /> : children;
 }
 
+function AdminOnlyRoute({ children }) {
+  const { user, loading } = useAuth();
+  if (loading) return null;
+  return user?.role === 'admin' ? children : <Navigate to="/" replace />;
+}
+
 export default function App() {
   return (
     <AuthProvider>
@@ -65,8 +71,22 @@ export default function App() {
             <Route path="/gowns" element={<GownsPage />} />
             <Route path="/categories" element={<Navigate to="/gowns" replace />} />
             <Route path="/dashboard" element={<DashboardPage />} />
-            <Route path="/reports" element={<ReportsPage />} />
-            <Route path="/users" element={<UsersPage />} />
+            <Route
+              path="/reports"
+              element={
+                <AdminOnlyRoute>
+                  <ReportsPage />
+                </AdminOnlyRoute>
+              }
+            />
+            <Route
+              path="/users"
+              element={
+                <AdminOnlyRoute>
+                  <UsersPage />
+                </AdminOnlyRoute>
+              }
+            />
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
