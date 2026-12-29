@@ -280,6 +280,7 @@ app.get('/api/gowns', authenticate, async (req, res) => {
     const { page, limit, offset } = parsePagination(req.query);
     const search = sanitizeString(req.query.search);
     const category = sanitizeString(req.query.category);
+    const itemType = sanitizeString(req.query.item_type);
     const tier = sanitizeString(req.query.tier);
     const date = sanitizeString(req.query.date); // YYYY-MM-DD for POS availability check
     const availability = sanitizeString(req.query.availability); // 'ready' | 'booked' | ''
@@ -311,6 +312,11 @@ app.get('/api/gowns', authenticate, async (req, res) => {
     if (category && category !== 'all') {
       conditions.push('g.category = ?');
       params.push(category);
+    }
+
+    if (itemType && itemType !== 'all') {
+      conditions.push('g.item_type = ?');
+      params.push(itemType);
     }
 
     if (tier && tier !== 'all') {
@@ -384,10 +390,19 @@ app.get('/api/gowns', authenticate, async (req, res) => {
   }
 });
 
-app.get('/api/gowns/categories', authenticate, async (_req, res) => {
+app.get('/api/gowns/categories', authenticate, async (req, res) => {
   try {
-    const [catRows] = await pool.query('SELECT name FROM categories ORDER BY name ASC');
-    const [gownRows] = await pool.query('SELECT DISTINCT category FROM gowns ORDER BY category ASC');
+    const itemType = sanitizeString(req.query.item_type);
+    const catQuery =
+      itemType && itemType !== 'all'
+        ? pool.query('SELECT name FROM categories WHERE item_type = ? ORDER BY name ASC', [itemType])
+        : pool.query('SELECT name FROM categories ORDER BY name ASC');
+    const gownQuery =
+      itemType && itemType !== 'all'
+        ? pool.query('SELECT DISTINCT category FROM gowns WHERE item_type = ? ORDER BY category ASC', [itemType])
+        : pool.query('SELECT DISTINCT category FROM gowns ORDER BY category ASC');
+
+    const [[catRows], [gownRows]] = await Promise.all([catQuery, gownQuery]);
     const merged = Array.from(
       new Set([...catRows.map((r) => r.name), ...gownRows.map((r) => r.category).filter(Boolean)])
     ).sort();
@@ -417,6 +432,7 @@ app.post('/api/gowns', authenticate, upload.single('image'), async (req, res) =>
   try {
     const code = sanitizeString(req.body.code).toUpperCase();
     const name = sanitizeString(req.body.name);
+    const item_type = sanitizeString(req.body.item_type) || 'baju_pengantin';
     const category = sanitizeString(req.body.category) || 'Wedding';
     const tier = ['Premium', 'Reguler'].includes(req.body.tier) ? req.body.tier : 'Reguler';
     const size = sanitizeString(req.body.size) || 'All Size';
@@ -445,9 +461,9 @@ app.post('/api/gowns', authenticate, upload.single('image'), async (req, res) =>
       : sanitizeString(req.body.image_url) || null;
 
     const [result] = await pool.query(
-      `INSERT INTO gowns (code, name, category, tier, size, color, rental_price, deposit_price, image_url, description, is_active)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      [code, name, category, tier, size, color, rental_price, deposit_price, image_url, description, is_active]
+      `INSERT INTO gowns (item_type, code, name, category, tier, size, color, rental_price, deposit_price, image_url, description, is_active)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [item_type, code, name, category, tier, size, color, rental_price, deposit_price, image_url, description, is_active]
     );
 
     const [created] = await pool.query('SELECT * FROM gowns WHERE id = ?', [result.insertId]);
@@ -470,6 +486,7 @@ app.put('/api/gowns/:id', authenticate, upload.single('image'), async (req, res)
 
     const code = sanitizeString(req.body.code || existing.code).toUpperCase();
     const name = sanitizeString(req.body.name || existing.name);
+    const item_type = sanitizeString(req.body.item_type || existing.item_type) || 'baju_pengantin';
     const category = sanitizeString(req.body.category || existing.category);
     const tier = ['Premium', 'Reguler'].includes(req.body.tier) ? req.body.tier : existing.tier || 'Reguler';
     const size = sanitizeString(req.body.size || existing.size);
@@ -507,9 +524,9 @@ app.put('/api/gowns/:id', authenticate, upload.single('image'), async (req, res)
 
     await pool.query(
       `UPDATE gowns
-       SET code = ?, name = ?, category = ?, tier = ?, size = ?, color = ?, rental_price = ?, deposit_price = ?, image_url = ?, description = ?, is_active = ?
+       SET item_type = ?, code = ?, name = ?, category = ?, tier = ?, size = ?, color = ?, rental_price = ?, deposit_price = ?, image_url = ?, description = ?, is_active = ?
        WHERE id = ?`,
-      [code, name, category, tier, size, color, rental_price, deposit_price, image_url, description, is_active, id]
+      [item_type, code, name, category, tier, size, color, rental_price, deposit_price, image_url, description, is_active, id]
     );
 
     const [updated] = await pool.query('SELECT * FROM gowns WHERE id = ?', [id]);
@@ -1573,6 +1590,7 @@ app.get('/api/categories', authenticate, async (req, res) => {
   try {
     const { page, limit, offset } = parsePagination(req.query);
     const search = sanitizeString(req.query.search);
+    const itemType = sanitizeString(req.query.item_type);
 
     const conditions = [];
     const params = [];
@@ -1583,6 +1601,11 @@ app.get('/api/categories', authenticate, async (req, res) => {
       params.push(term, term);
     }
 
+    if (itemType && itemType !== 'all') {
+      conditions.push('c.item_type = ?');
+      params.push(itemType);
+    }
+
     const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
 
     const [countRows] = await pool.query(`SELECT COUNT(*) AS total FROM categories c ${whereClause}`, params);
@@ -1590,7 +1613,7 @@ app.get('/api/categories', authenticate, async (req, res) => {
     const totalPages = Math.max(1, Math.ceil(total / limit));
 
     const [rows] = await pool.query(
-      `SELECT c.*, (SELECT COUNT(*) FROM gowns g WHERE g.category = c.name) AS gown_count
+      `SELECT c.*, (SELECT COUNT(*) FROM gowns g WHERE g.category = c.name AND g.item_type = c.item_type) AS gown_count
        FROM categories c
        ${whereClause}
        ORDER BY c.name ASC
@@ -1612,21 +1635,29 @@ app.post('/api/categories', authenticate, async (req, res) => {
   try {
     const name = sanitizeString(req.body.name);
     const description = sanitizeString(req.body.description);
+    const item_type = sanitizeString(req.body.item_type) || 'baju_pengantin';
 
     if (!name) {
       return res.status(400).json({ success: false, message: 'Nama kategori wajib diisi' });
     }
 
-    const [existing] = await pool.query('SELECT id FROM categories WHERE name = ? LIMIT 1', [name]);
+    const [existing] = await pool.query('SELECT id FROM categories WHERE name = ? AND item_type = ? LIMIT 1', [
+      name,
+      item_type,
+    ]);
     if (existing.length > 0) {
-      return res.status(409).json({ success: false, message: `Kategori "${name}" sudah ada` });
+      return res.status(409).json({ success: false, message: `Folder "${name}" sudah ada` });
     }
 
-    const [result] = await pool.query('INSERT INTO categories (name, description) VALUES (?, ?)', [name, description]);
+    const [result] = await pool.query('INSERT INTO categories (item_type, name, description) VALUES (?, ?, ?)', [
+      item_type,
+      name,
+      description,
+    ]);
     const [created] = await pool.query('SELECT * FROM categories WHERE id = ?', [result.insertId]);
-    res.status(201).json({ success: true, message: 'Kategori berhasil ditambahkan', data: created[0] });
+    res.status(201).json({ success: true, message: 'Folder berhasil ditambahkan', data: created[0] });
   } catch (err) {
-    res.status(500).json({ success: false, message: 'Gagal menambahkan kategori', error: err.message });
+    res.status(500).json({ success: false, message: 'Gagal menambahkan folder', error: err.message });
   }
 });
 
@@ -1635,7 +1666,7 @@ app.put('/api/categories/:id', authenticate, async (req, res) => {
     const id = req.params.id;
     const [existingRows] = await pool.query('SELECT * FROM categories WHERE id = ? LIMIT 1', [id]);
     if (existingRows.length === 0) {
-      return res.status(404).json({ success: false, message: 'Kategori tidak ditemukan' });
+      return res.status(404).json({ success: false, message: 'Folder tidak ditemukan' });
     }
     const existing = existingRows[0];
 
@@ -1643,23 +1674,31 @@ app.put('/api/categories/:id', authenticate, async (req, res) => {
     const description = req.body.description !== undefined ? sanitizeString(req.body.description) : existing.description;
 
     if (!name) {
-      return res.status(400).json({ success: false, message: 'Nama kategori wajib diisi' });
+      return res.status(400).json({ success: false, message: 'Nama folder wajib diisi' });
     }
 
-    const [dup] = await pool.query('SELECT id FROM categories WHERE name = ? AND id != ? LIMIT 1', [name, id]);
+    const [dup] = await pool.query('SELECT id FROM categories WHERE name = ? AND item_type = ? AND id != ? LIMIT 1', [
+      name,
+      existing.item_type,
+      id,
+    ]);
     if (dup.length > 0) {
-      return res.status(409).json({ success: false, message: `Kategori "${name}" sudah ada` });
+      return res.status(409).json({ success: false, message: `Folder "${name}" sudah ada` });
     }
 
     await pool.query('UPDATE categories SET name = ?, description = ? WHERE id = ?', [name, description, id]);
     if (existing.name !== name) {
-      await pool.query('UPDATE gowns SET category = ? WHERE category = ?', [name, existing.name]);
+      await pool.query('UPDATE gowns SET category = ? WHERE category = ? AND item_type = ?', [
+        name,
+        existing.name,
+        existing.item_type,
+      ]);
     }
 
     const [updated] = await pool.query('SELECT * FROM categories WHERE id = ?', [id]);
-    res.json({ success: true, message: 'Kategori berhasil diperbarui', data: updated[0] });
+    res.json({ success: true, message: 'Folder berhasil diperbarui', data: updated[0] });
   } catch (err) {
-    res.status(500).json({ success: false, message: 'Gagal memperbarui kategori', error: err.message });
+    res.status(500).json({ success: false, message: 'Gagal memperbarui folder', error: err.message });
   }
 });
 
@@ -1668,10 +1707,13 @@ app.delete('/api/categories/:id', authenticate, async (req, res) => {
     const id = req.params.id;
     const [existingRows] = await pool.query('SELECT * FROM categories WHERE id = ? LIMIT 1', [id]);
     if (existingRows.length === 0) {
-      return res.status(404).json({ success: false, message: 'Kategori tidak ditemukan' });
+      return res.status(404).json({ success: false, message: 'Folder tidak ditemukan' });
     }
 
-    const [used] = await pool.query('SELECT COUNT(*) AS cnt FROM gowns WHERE category = ?', [existingRows[0].name]);
+    const [used] = await pool.query('SELECT COUNT(*) AS cnt FROM gowns WHERE category = ? AND item_type = ?', [
+      existingRows[0].name,
+      existingRows[0].item_type,
+    ]);
     if (used[0].cnt > 0) {
       return res.status(400).json({
         success: false,
@@ -1693,6 +1735,7 @@ app.get('/api/categories', authenticate, async (req, res) => {
   try {
     const { page, limit, offset } = parsePagination(req.query);
     const search = sanitizeString(req.query.search);
+    const itemType = sanitizeString(req.query.item_type);
 
     const conditions = [];
     const params = [];
@@ -1703,6 +1746,11 @@ app.get('/api/categories', authenticate, async (req, res) => {
       params.push(term, term);
     }
 
+    if (itemType && itemType !== 'all') {
+      conditions.push('c.item_type = ?');
+      params.push(itemType);
+    }
+
     const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
 
     const [countRows] = await pool.query(`SELECT COUNT(*) AS total FROM categories c ${whereClause}`, params);
@@ -1710,7 +1758,7 @@ app.get('/api/categories', authenticate, async (req, res) => {
     const totalPages = Math.max(1, Math.ceil(total / limit));
 
     const [rows] = await pool.query(
-      `SELECT c.*, (SELECT COUNT(*) FROM gowns g WHERE g.category = c.name) AS gown_count
+      `SELECT c.*, (SELECT COUNT(*) FROM gowns g WHERE g.category = c.name AND g.item_type = c.item_type) AS gown_count
        FROM categories c
        ${whereClause}
        ORDER BY c.name ASC
@@ -1732,21 +1780,29 @@ app.post('/api/categories', authenticate, async (req, res) => {
   try {
     const name = sanitizeString(req.body.name);
     const description = sanitizeString(req.body.description);
+    const item_type = sanitizeString(req.body.item_type) || 'baju_pengantin';
 
     if (!name) {
       return res.status(400).json({ success: false, message: 'Nama kategori wajib diisi' });
     }
 
-    const [existing] = await pool.query('SELECT id FROM categories WHERE name = ? LIMIT 1', [name]);
+    const [existing] = await pool.query('SELECT id FROM categories WHERE name = ? AND item_type = ? LIMIT 1', [
+      name,
+      item_type,
+    ]);
     if (existing.length > 0) {
-      return res.status(409).json({ success: false, message: `Kategori "${name}" sudah ada` });
+      return res.status(409).json({ success: false, message: `Folder "${name}" sudah ada` });
     }
 
-    const [result] = await pool.query('INSERT INTO categories (name, description) VALUES (?, ?)', [name, description]);
+    const [result] = await pool.query('INSERT INTO categories (item_type, name, description) VALUES (?, ?, ?)', [
+      item_type,
+      name,
+      description,
+    ]);
     const [created] = await pool.query('SELECT * FROM categories WHERE id = ?', [result.insertId]);
-    res.status(201).json({ success: true, message: 'Kategori berhasil ditambahkan', data: created[0] });
+    res.status(201).json({ success: true, message: 'Folder berhasil ditambahkan', data: created[0] });
   } catch (err) {
-    res.status(500).json({ success: false, message: 'Gagal menambahkan kategori', error: err.message });
+    res.status(500).json({ success: false, message: 'Gagal menambahkan folder', error: err.message });
   }
 });
 
@@ -1755,7 +1811,7 @@ app.put('/api/categories/:id', authenticate, async (req, res) => {
     const id = req.params.id;
     const [existingRows] = await pool.query('SELECT * FROM categories WHERE id = ? LIMIT 1', [id]);
     if (existingRows.length === 0) {
-      return res.status(404).json({ success: false, message: 'Kategori tidak ditemukan' });
+      return res.status(404).json({ success: false, message: 'Folder tidak ditemukan' });
     }
     const existing = existingRows[0];
 
@@ -1763,23 +1819,31 @@ app.put('/api/categories/:id', authenticate, async (req, res) => {
     const description = req.body.description !== undefined ? sanitizeString(req.body.description) : existing.description;
 
     if (!name) {
-      return res.status(400).json({ success: false, message: 'Nama kategori wajib diisi' });
+      return res.status(400).json({ success: false, message: 'Nama folder wajib diisi' });
     }
 
-    const [dup] = await pool.query('SELECT id FROM categories WHERE name = ? AND id != ? LIMIT 1', [name, id]);
+    const [dup] = await pool.query('SELECT id FROM categories WHERE name = ? AND item_type = ? AND id != ? LIMIT 1', [
+      name,
+      existing.item_type,
+      id,
+    ]);
     if (dup.length > 0) {
-      return res.status(409).json({ success: false, message: `Kategori "${name}" sudah ada` });
+      return res.status(409).json({ success: false, message: `Folder "${name}" sudah ada` });
     }
 
     await pool.query('UPDATE categories SET name = ?, description = ? WHERE id = ?', [name, description, id]);
     if (existing.name !== name) {
-      await pool.query('UPDATE gowns SET category = ? WHERE category = ?', [name, existing.name]);
+      await pool.query('UPDATE gowns SET category = ? WHERE category = ? AND item_type = ?', [
+        name,
+        existing.name,
+        existing.item_type,
+      ]);
     }
 
     const [updated] = await pool.query('SELECT * FROM categories WHERE id = ?', [id]);
-    res.json({ success: true, message: 'Kategori berhasil diperbarui', data: updated[0] });
+    res.json({ success: true, message: 'Folder berhasil diperbarui', data: updated[0] });
   } catch (err) {
-    res.status(500).json({ success: false, message: 'Gagal memperbarui kategori', error: err.message });
+    res.status(500).json({ success: false, message: 'Gagal memperbarui folder', error: err.message });
   }
 });
 
@@ -1788,10 +1852,13 @@ app.delete('/api/categories/:id', authenticate, async (req, res) => {
     const id = req.params.id;
     const [existingRows] = await pool.query('SELECT * FROM categories WHERE id = ? LIMIT 1', [id]);
     if (existingRows.length === 0) {
-      return res.status(404).json({ success: false, message: 'Kategori tidak ditemukan' });
+      return res.status(404).json({ success: false, message: 'Folder tidak ditemukan' });
     }
 
-    const [used] = await pool.query('SELECT COUNT(*) AS cnt FROM gowns WHERE category = ?', [existingRows[0].name]);
+    const [used] = await pool.query('SELECT COUNT(*) AS cnt FROM gowns WHERE category = ? AND item_type = ?', [
+      existingRows[0].name,
+      existingRows[0].item_type,
+    ]);
     if (used[0].cnt > 0) {
       return res.status(400).json({
         success: false,

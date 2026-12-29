@@ -8,7 +8,10 @@ const NAV_ITEMS = [
   { to: '/', label: 'Kasir & Cek Gaun', shortLabel: 'Kasir', iconImg: '/assets/icon-3d-pos.png', end: true },
   { to: '/dashboard', label: 'Dashboard', shortLabel: 'Dashboard', iconImg: '/assets/icon-3d-dashboard.png' },
   { to: '/bookings', label: 'Daftar Booking', shortLabel: 'Booking', iconImg: '/assets/icon-3d-booking.png' },
-  { to: '/gowns', label: 'Kelola Gaun', shortLabel: 'Gaun', iconImg: '/assets/icon-3d-dress.png' },
+  { to: '/baju-pengantin', label: 'Baju Pengantin', shortLabel: 'Pengantin', iconImg: '/assets/icon-3d-dress.png' },
+  { to: '/baju-ortu', label: 'Baju Ortu', shortLabel: 'Baju Ortu', iconImg: '/assets/icon-3d-users.png' },
+  { to: '/baju-pagar-ayu', label: 'Baju Pagar Ayu', shortLabel: 'Pagar Ayu', iconImg: '/assets/icon-3d-dress.png' },
+  { to: '/mahkota', label: 'Mahkota', shortLabel: 'Mahkota', iconImg: '/assets/icon-3d-category.png' },
   { to: '/invoices', label: 'Tagihan Invoice', shortLabel: 'Invoice', iconImg: '/assets/icon-3d-report.png' },
   { to: '/reports', label: 'Laporan', shortLabel: 'Laporan', iconImg: '/assets/icon-3d-report.png', adminOnly: true },
   { to: '/users', label: 'Management Users', shortLabel: 'Users', iconImg: '/assets/icon-3d-users.png', adminOnly: true },
@@ -18,7 +21,7 @@ const BOTTOM_NAV_ITEMS = [
   { to: '/dashboard', label: 'Dashboard', shortLabel: 'Dashboard', iconImg: '/assets/icon-3d-dashboard.png' },
   { to: '/bookings', label: 'Daftar Booking', shortLabel: 'Booking', iconImg: '/assets/icon-3d-booking.png' },
   { to: '/', label: 'Kasir & Cek Gaun', shortLabel: 'Kasir', iconImg: '/assets/icon-3d-pos.png', end: true, isCenter: true },
-  { to: '/gowns', label: 'Kelola Gaun', shortLabel: 'Gaun', iconImg: '/assets/icon-3d-dress.png' },
+  { to: '/baju-pengantin', label: 'Baju Pengantin', shortLabel: 'Pengantin', iconImg: '/assets/icon-3d-dress.png' },
 ];
 
 export default function AdminLayout() {
@@ -137,6 +140,10 @@ export default function AdminLayout() {
             {collapsed ? <PanelLeftOpen className="w-4 h-4" /> : <PanelLeftClose className="w-4 h-4" />}
             {!collapsed && <span>Kecilkan Menu</span>}
           </button>
+
+          <p className="text-[10px] font-medium text-stone-400 text-center tracking-wide">
+            {collapsed ? 'v1.0.0' : 'Fuah Makeup App • v1.0.0'}
+          </p>
 
           <div
             className={`flex items-center gap-2.5 p-2.5 rounded-2xl bg-stone-50/90 border border-stone-200/70 ${

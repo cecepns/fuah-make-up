@@ -69,7 +69,32 @@ export default function App() {
           >
             <Route path="/" element={<PosRentalPage />} />
             <Route path="/bookings" element={<BookingsPage />} />
-            <Route path="/gowns" element={<GownsPage />} />
+            <Route
+              path="/baju-pengantin"
+              element={
+                <GownsPage key="baju_pengantin" itemType="baju_pengantin" pageTitle="Baju Pengantin" itemLabel="Baju Pengantin" />
+              }
+            />
+            <Route
+              path="/baju-ortu"
+              element={<GownsPage key="baju_ortu" itemType="baju_ortu" pageTitle="Baju Ortu" itemLabel="Baju Ortu" />}
+            />
+            <Route
+              path="/baju-pagar-ayu"
+              element={
+                <GownsPage
+                  key="baju_pagar_ayu"
+                  itemType="baju_pagar_ayu"
+                  pageTitle="Baju Pagar Ayu"
+                  itemLabel="Baju Pagar Ayu"
+                />
+              }
+            />
+            <Route
+              path="/mahkota"
+              element={<GownsPage key="mahkota" itemType="mahkota" pageTitle="Mahkota" itemLabel="Mahkota" />}
+            />
+            <Route path="/gowns" element={<Navigate to="/baju-pengantin" replace />} />
             <Route path="/invoices" element={<InvoicesPage />} />
             <Route path="/categories" element={<Navigate to="/gowns" replace />} />
             <Route path="/dashboard" element={<DashboardPage />} />

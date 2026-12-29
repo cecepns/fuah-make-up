@@ -26,12 +26,13 @@ CREATE TABLE IF NOT EXISTS `users` (
 -- --------------------------------------------------------
 CREATE TABLE IF NOT EXISTS `categories` (
   `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `item_type` VARCHAR(40) NOT NULL DEFAULT 'baju_pengantin',
   `name` VARCHAR(80) NOT NULL,
   `description` VARCHAR(255) DEFAULT '',
   `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `updated_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
-  UNIQUE KEY `uq_categories_name` (`name`)
+  UNIQUE KEY `uq_categories_type_name` (`item_type`, `name`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
@@ -39,6 +40,7 @@ CREATE TABLE IF NOT EXISTS `categories` (
 -- --------------------------------------------------------
 CREATE TABLE IF NOT EXISTS `gowns` (
   `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `item_type` VARCHAR(40) NOT NULL DEFAULT 'baju_pengantin',
   `code` VARCHAR(30) NOT NULL,
   `name` VARCHAR(150) NOT NULL,
   `category` VARCHAR(80) NOT NULL DEFAULT 'Wedding',

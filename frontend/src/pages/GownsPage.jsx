@@ -27,7 +27,11 @@ import { request, getErrorMessage } from '@/utils/request';
 import { API_ENDPOINTS } from '@/utils/endpoints';
 import { toISODate, formatDateID } from '@/utils/format';
 
-export default function GownsPage() {
+export default function GownsPage({
+  itemType = 'baju_pengantin',
+  pageTitle = 'Baju Pengantin',
+  itemLabel = 'Baju',
+}) {
   const [searchParams, setSearchParams] = useSearchParams();
   const folderNameParam = searchParams.get('folder');
 
@@ -65,14 +69,15 @@ export default function GownsPage() {
         page: 1,
         limit: 100,
         search: debouncedFolderSearch,
+        item_type: itemType,
       });
       if (res.success) setFolders(res.data || []);
     } catch (err) {
-      toast.error(getErrorMessage(err, 'Gagal memuat folder gaun'));
+      toast.error(getErrorMessage(err, `Gagal memuat folder ${itemLabel.toLowerCase()}`));
     } finally {
       setFolderLoading(false);
     }
-  }, [debouncedFolderSearch]);
+  }, [debouncedFolderSearch, itemType, itemLabel]);
 
   const fetchGownsInFolder = useCallback(async () => {
     if (!selectedFolder) return;
@@ -80,6 +85,7 @@ export default function GownsPage() {
     try {
       const res = await request.get(API_ENDPOINTS.GOWNS.LIST, {
         date: dateStr,
+        item_type: itemType,
         category: selectedFolder.name,
         tier: tierFilter,
         availability: availabilityFilter,
@@ -103,6 +109,7 @@ export default function GownsPage() {
     }
   }, [
     selectedFolder,
+    itemType,
     dateStr,
     tierFilter,
     availabilityFilter,
@@ -165,9 +172,9 @@ export default function GownsPage() {
       {!selectedFolder ? (
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div>
-            <h1 className="text-xl sm:text-2xl font-bold text-stone-900">Kelola Gaun</h1>
+            <h1 className="text-xl sm:text-2xl font-bold text-stone-900">{pageTitle}</h1>
             <p className="text-xs sm:text-sm text-stone-500 mt-0.5">
-              Pilih folder gaun untuk melihat koleksi foto, tipe (Premium/Reguler), dan status ketersediaan.
+              Pilih folder untuk melihat koleksi foto {itemLabel.toLowerCase()}, tipe (Premium/Reguler), dan status ketersediaan.
             </p>
           </div>
           <div className="flex flex-wrap sm:flex-nowrap items-center gap-2.5 flex-shrink-0">
@@ -191,7 +198,7 @@ export default function GownsPage() {
               className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-gold-600 hover:bg-gold-700 text-white text-xs sm:text-sm font-semibold shadow-sm whitespace-nowrap transition-colors"
             >
               <Plus className="w-4 h-4 flex-shrink-0" />
-              <span>Tambah Gaun</span>
+              <span>Tambah {itemLabel}</span>
             </button>
           </div>
         </div>
@@ -226,7 +233,7 @@ export default function GownsPage() {
             className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-gold-600 hover:bg-gold-700 text-white text-sm font-semibold shadow-sm whitespace-nowrap flex-shrink-0 transition-colors self-start sm:self-auto"
           >
             <Plus className="w-4 h-4 flex-shrink-0" />
-            <span>Tambah Gaun</span>
+            <span>Tambah {itemLabel}</span>
           </button>
         </div>
       )}
@@ -514,6 +521,8 @@ export default function GownsPage() {
         onClose={() => setGownModalOpen(false)}
         initialData={editingGown}
         defaultCategory={selectedFolder?.name}
+        itemType={itemType}
+        itemLabel={itemLabel}
         onSuccess={() => {
           fetchFolders();
           if (selectedFolder) fetchGownsInFolder();
@@ -524,6 +533,7 @@ export default function GownsPage() {
         isOpen={folderModalOpen}
         onClose={() => setFolderModalOpen(false)}
         initialData={editingFolder}
+        itemType={itemType}
         onSuccess={fetchFolders}
       />
     </div>

@@ -15,7 +15,15 @@ const TIERS = [
   { value: 'Premium', label: 'Gaun Premium' },
 ];
 
-export default function GownFormModal({ isOpen, onClose, initialData, defaultCategory, onSuccess }) {
+export default function GownFormModal({
+  isOpen,
+  onClose,
+  initialData,
+  defaultCategory,
+  itemType = 'baju_pengantin',
+  itemLabel = 'Gaun',
+  onSuccess,
+}) {
   const isEdit = Boolean(initialData?.id);
   const [categories, setCategories] = useState(DEFAULT_CATEGORIES);
   const [form, setForm] = useState({
@@ -35,14 +43,16 @@ export default function GownFormModal({ isOpen, onClose, initialData, defaultCat
   useEffect(() => {
     if (!isOpen) return;
     request
-      .get(API_ENDPOINTS.GOWNS.CATEGORIES)
+      .get(API_ENDPOINTS.GOWNS.CATEGORIES, { item_type: itemType })
       .then((res) => {
         if (res.success && res.data?.length) {
           setCategories(res.data);
+        } else {
+          setCategories([]);
         }
       })
       .catch(() => {});
-  }, [isOpen]);
+  }, [isOpen, itemType]);
 
   useEffect(() => {
     if (isOpen) {
@@ -97,6 +107,7 @@ export default function GownFormModal({ isOpen, onClose, initialData, defaultCat
     setSubmitting(true);
     try {
       const fd = new FormData();
+      fd.append('item_type', itemType);
       fd.append('code', form.code.trim().toUpperCase());
       fd.append('name', form.name.trim());
       fd.append('category', form.category);
@@ -128,8 +139,8 @@ export default function GownFormModal({ isOpen, onClose, initialData, defaultCat
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title={isEdit ? 'Edit Data Gaun' : 'Tambah Gaun Baru'}
-      subtitle="Masukkan foto, folder kategori, dan tipe gaun (Premium / Reguler)"
+      title={isEdit ? `Edit Data ${itemLabel}` : `Tambah ${itemLabel} Baru`}
+      subtitle={`Masukkan foto, folder kategori, dan tipe ${itemLabel.toLowerCase()} (Premium / Reguler)`}
       maxWidth="max-w-xl"
     >
       <form onSubmit={handleSubmit} className="space-y-4">

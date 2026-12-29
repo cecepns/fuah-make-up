@@ -5,7 +5,13 @@ import Modal from '@/components/common/Modal';
 import { request, getErrorMessage } from '@/utils/request';
 import { API_ENDPOINTS } from '@/utils/endpoints';
 
-export default function CategoryFormModal({ isOpen, onClose, initialData, onSuccess }) {
+export default function CategoryFormModal({
+  isOpen,
+  onClose,
+  initialData,
+  itemType = 'baju_pengantin',
+  onSuccess,
+}) {
   const isEdit = Boolean(initialData?.id);
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
@@ -30,6 +36,7 @@ export default function CategoryFormModal({ isOpen, onClose, initialData, onSucc
       const payload = {
         name: name.trim(),
         description: description.trim(),
+        item_type: itemType,
       };
       const res = isEdit
         ? await request.put(API_ENDPOINTS.CATEGORIES.UPDATE(initialData.id), payload)
