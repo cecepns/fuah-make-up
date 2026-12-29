@@ -14,7 +14,6 @@ import {
 import toast from 'react-hot-toast';
 import DatePickerInput from '@/components/common/DatePickerInput';
 import SelectInput from '@/components/common/SelectInput';
-import CurrencyInput from '@/components/common/CurrencyInput';
 import GownImage from '@/components/common/GownImage';
 import Pagination from '@/components/common/Pagination';
 import EmptyState from '@/components/common/EmptyState';
@@ -48,9 +47,6 @@ export default function PosRentalPage() {
   const [customerName, setCustomerName] = useState('');
   const [customerPhone, setCustomerPhone] = useState('');
   const [bookingStatus, setBookingStatus] = useState('booked');
-  const [paymentStatus, setPaymentStatus] = useState('dp');
-  const [packagePrice, setPackagePrice] = useState('');
-  const [dpAmount, setDpAmount] = useState('');
   const [notes, setNotes] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
@@ -118,8 +114,6 @@ export default function PosRentalPage() {
     setPagination((prev) => ({ ...prev, page: 1 }));
   }, [dateStr, debouncedSearch, category, availability]);
 
-  const totalPrice = Number(packagePrice) || 0;
-
   const handleDateChange = (newDate) => {
     if (!newDate) return;
     setSelectedDate(newDate);
@@ -155,22 +149,6 @@ export default function PosRentalPage() {
     setCart((prev) => prev.filter((i) => i.id !== id));
   };
 
-  const handlePaymentStatusChange = (val) => {
-    setPaymentStatus(val);
-    if (val === 'lunas') {
-      setDpAmount(String(totalPrice));
-    } else if (val === 'belum_lunas') {
-      setDpAmount('0');
-    }
-  };
-
-  const handlePackagePriceChange = (val) => {
-    setPackagePrice(val);
-    if (paymentStatus === 'lunas') {
-      setDpAmount(val);
-    }
-  };
-
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (cart.length === 0) {
@@ -190,9 +168,9 @@ export default function PosRentalPage() {
         customer_phone: customerPhone.trim(),
         rental_date: dateStr,
         return_date: returnDate ? toISODate(returnDate) : null,
-        total_price: totalPrice,
-        dp_amount: Number(dpAmount) || 0,
-        payment_status: paymentStatus,
+        total_price: 0,
+        dp_amount: 0,
+        payment_status: 'lunas',
         booking_status: bookingStatus,
         notes: notes.trim(),
       };
@@ -206,22 +184,18 @@ export default function PosRentalPage() {
         customer_phone: customerPhone.trim(),
         rental_date: dateStr,
         return_date: returnDate ? toISODate(returnDate) : null,
-        total_price: totalPrice,
-        dp_amount: paymentStatus === 'lunas' ? totalPrice : Number(dpAmount) || 0,
-        payment_status: paymentStatus,
+        booking_status: bookingStatus,
         notes: notes.trim(),
         items: cart.map((g) => ({
           gown_name: g.name,
           gown_code: g.code,
-          rental_price: cart.length === 1 ? totalPrice : 0,
+          tier: g.tier || 'Reguler',
         })),
       });
 
       setCart([]);
       setCustomerName('');
       setCustomerPhone('');
-      setPackagePrice('');
-      setDpAmount('');
       setNotes('');
       setMobileCheckoutOpen(false);
       fetchGowns();
@@ -343,43 +317,17 @@ export default function PosRentalPage() {
         )}
       </div>
 
-      {/* Harga Paket Manual */}
+      {/* Status Booking */}
       <div>
-        <label className="block text-xs font-semibold text-stone-700 mb-1">
-          Harga Paket Sewa (Input Manual) <span className="text-red-500">*</span>
-        </label>
-        <CurrencyInput value={packagePrice} onChange={handlePackagePriceChange} placeholder="Contoh: 2.500.000" />
-      </div>
-
-      {/* Status, Pembayaran, DP */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-        <div>
-          <label className="block text-xs font-semibold text-stone-700 mb-1">Status</label>
-          <SelectInput
-            options={[
-              { value: 'booked', label: 'Terbooking' },
-              { value: 'diambil', label: 'Diambil' },
-            ]}
-            value={bookingStatus}
-            onChange={setBookingStatus}
-          />
-        </div>
-        <div>
-          <label className="block text-xs font-semibold text-stone-700 mb-1">Pembayaran</label>
-          <SelectInput
-            options={[
-              { value: 'belum_lunas', label: 'Belum Lunas' },
-              { value: 'dp', label: 'DP' },
-              { value: 'lunas', label: 'Lunas' },
-            ]}
-            value={paymentStatus}
-            onChange={handlePaymentStatusChange}
-          />
-        </div>
-        <div>
-          <label className="block text-xs font-semibold text-stone-700 mb-1">DP / Dibayar</label>
-          <CurrencyInput value={dpAmount} onChange={setDpAmount} placeholder="0" />
-        </div>
+        <label className="block text-xs font-semibold text-stone-700 mb-1">Status Booking</label>
+        <SelectInput
+          options={[
+            { value: 'booked', label: 'Terbooking' },
+            { value: 'diambil', label: 'Diambil' },
+          ]}
+          value={bookingStatus}
+          onChange={setBookingStatus}
+        />
       </div>
 
       <div>
@@ -392,11 +340,11 @@ export default function PosRentalPage() {
         />
       </div>
 
-      {/* Total & Save Footer */}
+      {/* Save Footer */}
       <div className="pt-3 border-t border-stone-200 flex items-center justify-between gap-3">
         <div>
-          <p className="text-xs text-stone-500">Total Sewa:</p>
-          <p className="text-xl font-bold text-stone-900">{formatRupiah(totalPrice)}</p>
+          <p className="text-xs text-stone-500">Gaun Dipilih:</p>
+          <p className="text-base font-bold text-stone-900">{cart.length} Item</p>
         </div>
         <button
           type="submit"
@@ -629,10 +577,8 @@ export default function PosRentalPage() {
         ) : (
           <>
             <div className="min-w-0">
-              <p className="text-[11px] font-semibold text-stone-500">
-                {cart.length} Gaun • {formatDateID(dateStr)}
-              </p>
-              <p className="text-base font-bold text-stone-900 truncate">{formatRupiah(totalPrice)}</p>
+              <p className="text-[11px] font-semibold text-stone-500">{formatDateID(dateStr)}</p>
+              <p className="text-sm font-bold text-stone-900 truncate">{cart.length} Gaun dipilih</p>
             </div>
             <button
               type="button"

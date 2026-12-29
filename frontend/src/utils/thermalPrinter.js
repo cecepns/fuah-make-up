@@ -1,6 +1,6 @@
 import ReceiptPrinterEncoder from '@point-of-sale/receipt-printer-encoder';
 import WebBluetoothReceiptPrinter from '@point-of-sale/webbluetooth-receipt-printer';
-import { formatRupiah, formatDateID } from '@/utils/format';
+import { formatDateID } from '@/utils/format';
 
 let bluetoothPrinter = null;
 let isPrinterConnected = false;
@@ -23,9 +23,6 @@ export const encodeThermalReceipt = (receipt) => {
   });
 
   const items = receipt.items || [];
-  const total = Number(receipt.total_price || 0);
-  const paid = Number(receipt.dp_amount || 0);
-  const remaining = Math.max(0, total - paid);
 
   let chain = encoder
     .initialize()
@@ -39,26 +36,18 @@ export const encodeThermalReceipt = (receipt) => {
     .line(padLine('Kode', receipt.booking_code || '-'))
     .line(padLine('Penyewa', (receipt.customer_name || '-').slice(0, 20)))
     .line(padLine('HP/WA', receipt.customer_phone || '-'))
-    .line(padLine('Tgl Sewa', formatDateID(receipt.rental_date)))
+    .line(padLine('Tgl Acara', formatDateID(receipt.rental_date)))
     .line(padLine('Kembali', receipt.return_date ? formatDateID(receipt.return_date) : '-'))
+    .line(padLine('Status', String(receipt.booking_status || 'booked').toUpperCase()))
     .line('--------------------------------');
 
-  items.forEach((item) => {
+  items.forEach((item, idx) => {
     chain = chain
       .bold(true)
-      .line((item.gown_name || item.name || '-').slice(0, 32))
+      .line(`${idx + 1}. ${(item.gown_name || item.name || '-').slice(0, 29)}`)
       .bold(false)
-      .line(padLine(item.gown_code || item.code || '', formatRupiah(item.rental_price)));
+      .line(`   ${item.gown_code || item.code || ''} ${item.tier ? `(${item.tier})` : ''}`.trim());
   });
-
-  chain = chain
-    .line('--------------------------------')
-    .bold(true)
-    .line(padLine('TOTAL', formatRupiah(total)))
-    .bold(false)
-    .line(padLine('DIBAYAR/DP', formatRupiah(paid)))
-    .line(padLine('SISA', formatRupiah(remaining)))
-    .line(padLine('STATUS', String(receipt.payment_status || 'dp').toUpperCase()));
 
   if (receipt.notes) {
     chain = chain.line('--------------------------------').line(`Catatan: ${receipt.notes}`);
@@ -111,9 +100,6 @@ export const printReceiptBluetooth = async (receipt) => {
 
 export const printReceiptManual = (receipt) => {
   const items = receipt.items || [];
-  const total = Number(receipt.total_price || 0);
-  const paid = Number(receipt.dp_amount || 0);
-  const remaining = Math.max(0, total - paid);
 
   const win = window.open('', '_blank', 'width=360,height=640');
   if (!win) {
@@ -122,13 +108,10 @@ export const printReceiptManual = (receipt) => {
 
   const itemsHtml = items
     .map(
-      (item) => `
+      (item, idx) => `
       <div class="item">
-        <div class="item-name">${item.gown_name || item.name || '-'}</div>
-        <div class="row">
-          <span>${item.gown_code || item.code || ''}</span>
-          <span>${formatRupiah(item.rental_price)}</span>
-        </div>
+        <div class="item-name">${idx + 1}. ${item.gown_name || item.name || '-'}</div>
+        <div class="sub">${item.gown_code || item.code || ''} ${item.tier ? `• Gaun ${item.tier}` : ''}</div>
       </div>`
     )
     .join('');
@@ -137,7 +120,7 @@ export const printReceiptManual = (receipt) => {
 <html>
 <head>
   <meta charset="utf-8" />
-  <title>Struk ${receipt.booking_code || 'Fuah Makeup'}</title>
+  <title>Bukti Booking ${receipt.booking_code || 'Fuah Makeup'}</title>
   <style>
     @page { size: 58mm auto; margin: 4mm; }
     body {
@@ -154,6 +137,7 @@ export const printReceiptManual = (receipt) => {
     .row { display: flex; justify-content: space-between; gap: 6px; margin: 2px 0; }
     .item { margin-bottom: 6px; }
     .item-name { font-weight: bold; }
+    .sub { font-size: 11px; color: #444; }
   </style>
 </head>
 <body>
@@ -165,15 +149,11 @@ export const printReceiptManual = (receipt) => {
   <div class="row"><span>Kode</span><span class="bold">${receipt.booking_code || '-'}</span></div>
   <div class="row"><span>Penyewa</span><span>${receipt.customer_name || '-'}</span></div>
   <div class="row"><span>HP/WA</span><span>${receipt.customer_phone || '-'}</span></div>
-  <div class="row"><span>Tgl Sewa</span><span>${formatDateID(receipt.rental_date)}</span></div>
+  <div class="row"><span>Tgl Acara</span><span>${formatDateID(receipt.rental_date)}</span></div>
   <div class="row"><span>Kembali</span><span>${receipt.return_date ? formatDateID(receipt.return_date) : '-'}</span></div>
+  <div class="row"><span>Status</span><span class="bold">${String(receipt.booking_status || 'booked').toUpperCase()}</span></div>
   <div class="divider"></div>
   ${itemsHtml}
-  <div class="divider"></div>
-  <div class="row bold"><span>TOTAL</span><span>${formatRupiah(total)}</span></div>
-  <div class="row"><span>DIBAYAR / DP</span><span>${formatRupiah(paid)}</span></div>
-  <div class="row"><span>SISA</span><span>${formatRupiah(remaining)}</span></div>
-  <div class="row"><span>STATUS</span><span>${String(receipt.payment_status || 'dp').toUpperCase()}</span></div>
   ${receipt.notes ? `<div class="divider"></div><div>Catatan: ${receipt.notes}</div>` : ''}
   <div class="divider"></div>
   <div class="center">

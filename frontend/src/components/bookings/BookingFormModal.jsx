@@ -4,10 +4,9 @@ import { Loader2, Save } from 'lucide-react';
 import Modal from '@/components/common/Modal';
 import DatePickerInput from '@/components/common/DatePickerInput';
 import SelectInput from '@/components/common/SelectInput';
-import CurrencyInput from '@/components/common/CurrencyInput';
 import { request, getErrorMessage } from '@/utils/request';
 import { API_ENDPOINTS } from '@/utils/endpoints';
-import { toISODate, formatRupiah } from '@/utils/format';
+import { toISODate } from '@/utils/format';
 
 export default function BookingFormModal({ isOpen, onClose, booking, onSuccess }) {
   const [form, setForm] = useState({
@@ -15,9 +14,6 @@ export default function BookingFormModal({ isOpen, onClose, booking, onSuccess }
     customer_phone: '',
     rental_date: new Date(),
     return_date: null,
-    total_price: '',
-    dp_amount: '',
-    payment_status: 'dp',
     booking_status: 'booked',
     notes: '',
   });
@@ -30,9 +26,6 @@ export default function BookingFormModal({ isOpen, onClose, booking, onSuccess }
         customer_phone: booking.customer_phone || '',
         rental_date: booking.rental_date ? new Date(`${booking.rental_date}T00:00:00`) : new Date(),
         return_date: booking.return_date ? new Date(`${booking.return_date}T00:00:00`) : null,
-        total_price: String(booking.total_price || 0),
-        dp_amount: String(booking.dp_amount || 0),
-        payment_status: booking.payment_status || 'dp',
         booking_status: booking.booking_status || 'booked',
         notes: booking.notes || '',
       });
@@ -54,9 +47,6 @@ export default function BookingFormModal({ isOpen, onClose, booking, onSuccess }
         customer_phone: form.customer_phone.trim(),
         rental_date: toISODate(form.rental_date),
         return_date: form.return_date ? toISODate(form.return_date) : null,
-        total_price: Number(form.total_price) || 0,
-        dp_amount: Number(form.dp_amount) || 0,
-        payment_status: form.payment_status,
         booking_status: form.booking_status,
         notes: form.notes.trim(),
       };
@@ -105,7 +95,7 @@ export default function BookingFormModal({ isOpen, onClose, booking, onSuccess }
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label className="block text-xs font-semibold text-stone-700 mb-1">Tanggal Sewa</label>
+            <label className="block text-xs font-semibold text-stone-700 mb-1">Tanggal Acara / Pakai</label>
             <DatePickerInput selected={form.rental_date} onChange={(d) => setForm({ ...form, rental_date: d })} />
           </div>
           <div>
@@ -119,55 +109,18 @@ export default function BookingFormModal({ isOpen, onClose, booking, onSuccess }
           </div>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div>
-            <label className="block text-xs font-semibold text-stone-700 mb-1">Status Booking</label>
-            <SelectInput
-              options={[
-                { value: 'booked', label: 'Terbooking' },
-                { value: 'diambil', label: 'Sudah Diambil' },
-                { value: 'selesai', label: 'Selesai / Kembali' },
-                { value: 'batal', label: 'Batal' },
-              ]}
-              value={form.booking_status}
-              onChange={(val) => setForm({ ...form, booking_status: val })}
-            />
-          </div>
-          <div>
-            <label className="block text-xs font-semibold text-stone-700 mb-1">Status Pembayaran</label>
-            <SelectInput
-              options={[
-                { value: 'belum_lunas', label: 'Belum Lunas' },
-                { value: 'dp', label: 'DP' },
-                { value: 'lunas', label: 'Lunas' },
-              ]}
-              value={form.payment_status}
-              onChange={(val) => {
-                setForm((prev) => ({
-                  ...prev,
-                  payment_status: val,
-                  dp_amount: val === 'lunas' ? prev.total_price : prev.dp_amount,
-                }));
-              }}
-            />
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div>
-            <label className="block text-xs font-semibold text-stone-700 mb-1">Total Harga</label>
-            <CurrencyInput
-              value={form.total_price}
-              onChange={(val) => setForm({ ...form, total_price: val })}
-            />
-          </div>
-          <div>
-            <label className="block text-xs font-semibold text-stone-700 mb-1">Sudah Dibayar</label>
-            <CurrencyInput
-              value={form.dp_amount}
-              onChange={(val) => setForm({ ...form, dp_amount: val })}
-            />
-          </div>
+        <div>
+          <label className="block text-xs font-semibold text-stone-700 mb-1">Status Booking</label>
+          <SelectInput
+            options={[
+              { value: 'booked', label: 'Terbooking' },
+              { value: 'diambil', label: 'Sudah Diambil' },
+              { value: 'selesai', label: 'Selesai / Kembali' },
+              { value: 'batal', label: 'Batal' },
+            ]}
+            value={form.booking_status}
+            onChange={(val) => setForm({ ...form, booking_status: val })}
+          />
         </div>
 
         <div>

@@ -6,30 +6,29 @@ import SelectInput from '@/components/common/SelectInput';
 import Pagination from '@/components/common/Pagination';
 import EmptyState from '@/components/common/EmptyState';
 import { LoadingSpinner } from '@/components/common/LoadingState';
-import { BookingStatusBadge, PaymentStatusBadge } from '@/components/common/StatusBadge';
+import { BookingStatusBadge } from '@/components/common/StatusBadge';
 import { useDebounce } from '@/hooks/useDebounce';
 import { request, getErrorMessage } from '@/utils/request';
 import { API_ENDPOINTS } from '@/utils/endpoints';
-import { formatRupiah, formatDateID, toISODate } from '@/utils/format';
+import { formatDateID, toISODate } from '@/utils/format';
 
 export default function ReportsPage() {
   const [startDate, setStartDate] = useState(() => {
     const d = new Date();
-    d.setDate(1); // Start of current month
+    d.setDate(1);
     return d;
   });
   const [endDate, setEndDate] = useState(() => new Date());
   const [search, setSearch] = useState('');
   const debouncedSearch = useDebounce(search, 350);
   const [statusFilter, setStatusFilter] = useState('all');
-  const [paymentFilter, setPaymentFilter] = useState('all');
 
   const [rows, setRows] = useState([]);
   const [summary, setSummary] = useState({
     total_transactions: 0,
-    total_revenue: 0,
-    total_paid: 0,
-    total_remaining: 0,
+    active_count: 0,
+    completed_count: 0,
+    cancelled_count: 0,
   });
   const [pagination, setPagination] = useState({ page: 1, limit: 10, total: 0, totalPages: 1 });
   const [loading, setLoading] = useState(true);
@@ -41,7 +40,6 @@ export default function ReportsPage() {
         startDate: startDate ? toISODate(startDate) : '',
         endDate: endDate ? toISODate(endDate) : '',
         status: statusFilter,
-        payment_status: paymentFilter,
         search: debouncedSearch,
         page: pagination.page,
         limit: pagination.limit,
@@ -60,7 +58,7 @@ export default function ReportsPage() {
     } finally {
       setLoading(false);
     }
-  }, [startDate, endDate, statusFilter, paymentFilter, debouncedSearch, pagination.page, pagination.limit]);
+  }, [startDate, endDate, statusFilter, debouncedSearch, pagination.page, pagination.limit]);
 
   useEffect(() => {
     fetchReport();
@@ -68,7 +66,7 @@ export default function ReportsPage() {
 
   useEffect(() => {
     setPagination((prev) => ({ ...prev, page: 1 }));
-  }, [startDate, endDate, statusFilter, paymentFilter, debouncedSearch]);
+  }, [startDate, endDate, statusFilter, debouncedSearch]);
 
   const applyPreset = (preset) => {
     const now = new Date();
@@ -95,7 +93,6 @@ export default function ReportsPage() {
         startDate: startDate ? toISODate(startDate) : '',
         endDate: endDate ? toISODate(endDate) : '',
         status: statusFilter,
-        payment_status: paymentFilter,
         search: debouncedSearch,
         page: 1,
         limit: 100,
@@ -106,18 +103,7 @@ export default function ReportsPage() {
         return;
       }
 
-      const headers = [
-        'Kode Booking',
-        'Tanggal Sewa',
-        'Kode Gaun',
-        'Nama Gaun',
-        'Penyewa',
-        'No HP',
-        'Total Harga',
-        'Sudah Dibayar',
-        'Status Pembayaran',
-        'Status Booking',
-      ];
+      const headers = ['Kode Booking', 'Tanggal Acara', 'Kode Gaun', 'Nama Gaun', 'Penyewa', 'No HP', 'Status Booking'];
       const csvRows = [
         headers.join(','),
         ...exportData.map((r) =>
@@ -128,9 +114,6 @@ export default function ReportsPage() {
             `"${(r.gown_name || '').replace(/"/g, '""')}"`,
             `"${(r.customer_name || '').replace(/"/g, '""')}"`,
             r.customer_phone,
-            r.total_price,
-            r.dp_amount,
-            r.payment_status,
             r.booking_status,
           ].join(',')
         ),
@@ -140,7 +123,7 @@ export default function ReportsPage() {
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `laporan-rental-${toISODate(startDate) || 'all'}_sd_${toISODate(endDate) || 'all'}.csv`;
+      a.download = `laporan-booking-${toISODate(startDate) || 'all'}_sd_${toISODate(endDate) || 'all'}.csv`;
       a.click();
       URL.revokeObjectURL(url);
       toast.success('Laporan CSV berhasil diunduh');
@@ -153,9 +136,9 @@ export default function ReportsPage() {
     <div className="space-y-5">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h1 className="text-xl sm:text-2xl font-bold text-stone-900">Laporan Rental Gaun</h1>
+          <h1 className="text-xl sm:text-2xl font-bold text-stone-900">Laporan Pemakaian Gaun</h1>
           <p className="text-xs sm:text-sm text-stone-500 mt-0.5">
-            Filter transaksi dan omzet berdasarkan rentang tanggal (date range).
+            Filter riwayat booking dan pemakaian gaun berdasarkan rentang tanggal.
           </p>
         </div>
         <button
@@ -189,7 +172,7 @@ export default function ReportsPage() {
           ))}
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
           <div>
             <label className="block text-[11px] font-bold text-stone-600 mb-1">Tanggal Mulai</label>
             <DatePickerInput selected={startDate} onChange={setStartDate} placeholder="Dari tanggal" isClearable />
@@ -219,19 +202,6 @@ export default function ReportsPage() {
             />
           </div>
           <div>
-            <label className="block text-[11px] font-bold text-stone-600 mb-1">Pembayaran</label>
-            <SelectInput
-              options={[
-                { value: 'all', label: 'Semua' },
-                { value: 'lunas', label: 'Lunas' },
-                { value: 'dp', label: 'DP' },
-                { value: 'belum_lunas', label: 'Belum Lunas' },
-              ]}
-              value={paymentFilter}
-              onChange={setPaymentFilter}
-            />
-          </div>
-          <div>
             <label className="block text-[11px] font-bold text-stone-600 mb-1">Cari</label>
             <div className="relative">
               <Search className="w-4 h-4 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2" />
@@ -239,8 +209,8 @@ export default function ReportsPage() {
                 type="text"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Kode / penyewa..."
-                className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-stone-300 text-sm focus:outline-none focus:ring-2 focus:ring-gold-500"
+                placeholder="Kode / penyewa / gaun..."
+                className="w-full pl-9 pr-3 py-2 rounded-xl border border-stone-300 text-sm focus:outline-none focus:ring-2 focus:ring-gold-500"
               />
             </div>
           </div>
@@ -251,23 +221,23 @@ export default function ReportsPage() {
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="bg-white rounded-2xl border border-stone-200 p-4">
           <img src="/assets/icon-3d-booking.png" alt="" className="w-9 h-9 object-contain mb-2" />
-          <p className="text-xs text-stone-500">Total Transaksi</p>
+          <p className="text-xs text-stone-500">Total Booking</p>
           <p className="text-lg sm:text-xl font-bold text-stone-900 mt-0.5">{summary.total_transactions}</p>
         </div>
         <div className="bg-white rounded-2xl border border-stone-200 p-4">
-          <img src="/assets/icon-3d-report.png" alt="" className="w-9 h-9 object-contain mb-2" />
-          <p className="text-xs text-stone-500">Total Omzet (Non-Batal)</p>
-          <p className="text-lg sm:text-xl font-bold text-stone-900 mt-0.5">{formatRupiah(summary.total_revenue)}</p>
-        </div>
-        <div className="bg-white rounded-2xl border border-stone-200 p-4">
           <img src="/assets/icon-3d-pos.png" alt="" className="w-9 h-9 object-contain mb-2" />
-          <p className="text-xs text-stone-500">Uang Masuk (DP/Lunas)</p>
-          <p className="text-lg sm:text-xl font-bold text-emerald-700 mt-0.5">{formatRupiah(summary.total_paid)}</p>
+          <p className="text-xs text-stone-500">Sedang Berjalan</p>
+          <p className="text-lg sm:text-xl font-bold text-amber-700 mt-0.5">{summary.active_count}</p>
         </div>
         <div className="bg-white rounded-2xl border border-stone-200 p-4">
-          <img src="/assets/icon-3d-users.png" alt="" className="w-9 h-9 object-contain mb-2" />
-          <p className="text-xs text-stone-500">Sisa Pelunasan</p>
-          <p className="text-lg sm:text-xl font-bold text-amber-700 mt-0.5">{formatRupiah(summary.total_remaining)}</p>
+          <img src="/assets/icon-3d-dress.png" alt="" className="w-9 h-9 object-contain mb-2" />
+          <p className="text-xs text-stone-500">Selesai</p>
+          <p className="text-lg sm:text-xl font-bold text-emerald-700 mt-0.5">{summary.completed_count}</p>
+        </div>
+        <div className="bg-white rounded-2xl border border-stone-200 p-4">
+          <img src="/assets/icon-3d-report.png" alt="" className="w-9 h-9 object-contain mb-2" />
+          <p className="text-xs text-stone-500">Dibatalkan</p>
+          <p className="text-lg sm:text-xl font-bold text-stone-600 mt-0.5">{summary.cancelled_count}</p>
         </div>
       </div>
 
@@ -278,7 +248,7 @@ export default function ReportsPage() {
         ) : rows.length === 0 ? (
           <div className="p-6">
             <EmptyState
-              title="Tidak ada transaksi pada rentang tanggal ini"
+              title="Tidak ada booking pada rentang tanggal ini"
               description="Coba perluas rentang tanggal atau ubah filter status."
             />
           </div>
@@ -289,11 +259,9 @@ export default function ReportsPage() {
                 <thead>
                   <tr className="border-b border-stone-200 text-[11px] font-bold uppercase tracking-wider text-stone-500">
                     <th className="py-3 px-3">Kode Booking</th>
-                    <th className="py-3 px-3">Tgl Sewa</th>
+                    <th className="py-3 px-3">Tgl Acara</th>
                     <th className="py-3 px-3">Gaun</th>
                     <th className="py-3 px-3">Penyewa</th>
-                    <th className="py-3 px-3">Total Harga</th>
-                    <th className="py-3 px-3">Dibayar</th>
                     <th className="py-3 px-3">Status</th>
                   </tr>
                 </thead>
@@ -309,11 +277,6 @@ export default function ReportsPage() {
                       <td className="py-3 px-3">
                         <p className="font-medium text-stone-900">{r.customer_name}</p>
                         <p className="text-xs text-stone-500">{r.customer_phone}</p>
-                      </td>
-                      <td className="py-3 px-3 font-semibold text-stone-900">{formatRupiah(r.total_price)}</td>
-                      <td className="py-3 px-3">
-                        <p className="font-medium text-stone-700 mb-1">{formatRupiah(r.dp_amount)}</p>
-                        <PaymentStatusBadge status={r.payment_status} />
                       </td>
                       <td className="py-3 px-3">
                         <BookingStatusBadge status={r.booking_status} />

@@ -3,7 +3,7 @@ import { Bluetooth, Printer, Loader2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import Modal from '@/components/common/Modal';
 import { printReceiptBluetooth, printReceiptManual } from '@/utils/thermalPrinter';
-import { formatRupiah, formatDateID } from '@/utils/format';
+import { formatDateID } from '@/utils/format';
 
 export default function ReceiptModal({ isOpen, onClose, receipt }) {
   const [printingBt, setPrintingBt] = useState(false);
@@ -11,9 +11,6 @@ export default function ReceiptModal({ isOpen, onClose, receipt }) {
   if (!receipt) return null;
 
   const items = receipt.items || [];
-  const total = Number(receipt.total_price || 0);
-  const paid = Number(receipt.dp_amount || 0);
-  const remaining = Math.max(0, total - paid);
 
   const handleBluetoothPrint = async () => {
     setPrintingBt(true);
@@ -39,7 +36,7 @@ export default function ReceiptModal({ isOpen, onClose, receipt }) {
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title="Struk Booking Rental"
+      title="Bukti Booking Gaun"
       subtitle="Pilih cetak via Printer Thermal Bluetooth atau Print Manual"
       maxWidth="max-w-md"
     >
@@ -65,44 +62,31 @@ export default function ReceiptModal({ isOpen, onClose, receipt }) {
               <span>{receipt.customer_phone}</span>
             </div>
             <div className="flex justify-between gap-2">
-              <span className="text-stone-500">Tgl Sewa</span>
+              <span className="text-stone-500">Tgl Acara</span>
               <span>{formatDateID(receipt.rental_date)}</span>
             </div>
             <div className="flex justify-between gap-2">
               <span className="text-stone-500">Kembali</span>
               <span>{receipt.return_date ? formatDateID(receipt.return_date) : '-'}</span>
             </div>
+            <div className="flex justify-between gap-2">
+              <span className="text-stone-500">Status</span>
+              <span className="uppercase font-semibold">{receipt.booking_status || 'booked'}</span>
+            </div>
           </div>
 
           <div className="border-t border-dashed border-stone-300 pt-2 space-y-1.5">
             {items.map((item, idx) => (
               <div key={idx}>
-                <p className="font-bold truncate">{item.gown_name || item.name}</p>
-                <div className="flex justify-between text-[11px] text-stone-600">
-                  <span>{item.gown_code || item.code || '-'}</span>
-                  <span>{formatRupiah(item.rental_price)}</span>
-                </div>
+                <p className="font-bold truncate">
+                  {idx + 1}. {item.gown_name || item.name}
+                </p>
+                <p className="text-[11px] text-stone-600 pl-3">
+                  {item.gown_code || item.code || '-'}
+                  {item.tier ? ` • Gaun ${item.tier}` : ''}
+                </p>
               </div>
             ))}
-          </div>
-
-          <div className="border-t border-dashed border-stone-300 pt-2 space-y-1">
-            <div className="flex justify-between font-bold">
-              <span>TOTAL</span>
-              <span>{formatRupiah(total)}</span>
-            </div>
-            <div className="flex justify-between">
-              <span>DIBAYAR / DP</span>
-              <span>{formatRupiah(paid)}</span>
-            </div>
-            <div className="flex justify-between">
-              <span>SISA</span>
-              <span>{formatRupiah(remaining)}</span>
-            </div>
-            <div className="flex justify-between">
-              <span>STATUS</span>
-              <span className="uppercase font-semibold">{receipt.payment_status || 'dp'}</span>
-            </div>
           </div>
 
           {receipt.notes && (

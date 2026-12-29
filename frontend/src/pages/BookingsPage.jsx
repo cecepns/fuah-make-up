@@ -8,13 +8,13 @@ import ReceiptModal from '@/components/common/ReceiptModal';
 import EmptyState from '@/components/common/EmptyState';
 import { LoadingSpinner } from '@/components/common/LoadingState';
 import GownImage from '@/components/common/GownImage';
-import { BookingStatusBadge, PaymentStatusBadge } from '@/components/common/StatusBadge';
+import { BookingStatusBadge } from '@/components/common/StatusBadge';
 import { confirmToast } from '@/components/common/ConfirmToast';
 import BookingFormModal from '@/components/bookings/BookingFormModal';
 import { useDebounce } from '@/hooks/useDebounce';
 import { request, getErrorMessage } from '@/utils/request';
 import { API_ENDPOINTS } from '@/utils/endpoints';
-import { formatRupiah, formatDateID, toISODate } from '@/utils/format';
+import { formatDateID, toISODate } from '@/utils/format';
 
 export default function BookingsPage() {
   const [bookings, setBookings] = useState([]);
@@ -83,7 +83,7 @@ export default function BookingsPage() {
       <div>
         <h1 className="text-xl sm:text-2xl font-bold text-stone-900">Daftar Booking & Transaksi</h1>
         <p className="text-xs sm:text-sm text-stone-500 mt-0.5">
-          Pantau status penyewaan, pembayaran DP/Lunas, dan jadwal pengembalian gaun.
+          Pantau daftar pemakaian gaun, jadwal pengambilan, dan status pengembalian.
         </p>
       </div>
 
@@ -141,10 +141,9 @@ export default function BookingsPage() {
               <table className="w-full text-left border-collapse">
                 <thead>
                   <tr className="border-b border-stone-200 text-[11px] font-bold uppercase tracking-wider text-stone-500">
-                    <th className="py-3 px-3">Kode & Gaun</th>
+                    <th className="py-3 px-3">Kode &amp; Gaun</th>
                     <th className="py-3 px-3">Penyewa</th>
                     <th className="py-3 px-3">Tgl Acara</th>
-                    <th className="py-3 px-3">Total / DP</th>
                     <th className="py-3 px-3">Status</th>
                     <th className="py-3 px-3 text-right">Aksi</th>
                   </tr>
@@ -180,11 +179,6 @@ export default function BookingsPage() {
                         {item.return_date && (
                           <p className="text-xs text-stone-500">Kembali: {formatDateID(item.return_date)}</p>
                         )}
-                      </td>
-                      <td className="py-3 px-3">
-                        <p className="font-semibold text-stone-900">{formatRupiah(item.total_price)}</p>
-                        <p className="text-xs text-stone-500 mb-1">Dibayar: {formatRupiah(item.dp_amount)}</p>
-                        <PaymentStatusBadge status={item.payment_status} />
                       </td>
                       <td className="py-3 px-3">
                         <BookingStatusBadge status={item.booking_status} />
