@@ -42,6 +42,7 @@ CREATE TABLE IF NOT EXISTS `gowns` (
   `code` VARCHAR(30) NOT NULL,
   `name` VARCHAR(150) NOT NULL,
   `category` VARCHAR(80) NOT NULL DEFAULT 'Wedding',
+  `tier` ENUM('Reguler', 'Premium') NOT NULL DEFAULT 'Reguler',
   `size` VARCHAR(30) NOT NULL DEFAULT 'All Size',
   `color` VARCHAR(50) DEFAULT '',
   `rental_price` DECIMAL(12,2) NOT NULL DEFAULT 0.00,
@@ -104,15 +105,15 @@ INSERT INTO `categories` (`name`, `description`) VALUES
 -- --------------------------------------------------------
 -- Sample Data: gowns
 -- --------------------------------------------------------
-INSERT INTO `gowns` (`code`, `name`, `category`, `size`, `color`, `rental_price`, `deposit_price`, `image_url`, `description`, `is_active`) VALUES
-('GN-001', 'Gaun Pengantin Ivory Pearl', 'Wedding', 'M', 'Ivory', 1500000.00, 500000.00, 'https://images.unsplash.com/photo-1594552072238-b8a33785b261?auto=format&fit=crop&w=600&q=80', 'Gaun pengantin ballgown dengan payet mutiara elegan dan ekor panjang.', 1),
-('GN-002', 'Kebaya Modern Champagne Gold', 'Kebaya', 'All Size', 'Champagne Gold', 850000.00, 300000.00, 'https://images.unsplash.com/photo-1583939003579-730e3918a45a?auto=format&fit=crop&w=600&q=80', 'Kebaya akad modern warna champagne gold lengkap dengan selendang.', 1),
-('GN-003', 'Gaun Pesta Emerald Velvet', 'Gaun Pesta', 'L', 'Emerald Green', 650000.00, 200000.00, 'https://images.unsplash.com/photo-1566174053879-31528523f8ae?auto=format&fit=crop&w=600&q=80', 'Gaun malam bahan velvet hijau emerald dengan potongan mermaid.', 1),
-('GN-004', 'Gaun Prewedding Dusty Pink Tulle', 'Prewedding', 'S', 'Dusty Pink', 750000.00, 250000.00, 'https://images.unsplash.com/photo-1518895949257-7621c3c786d7?auto=format&fit=crop&w=600&q=80', 'Gaun tulle ringan bernuansa romantis, cocok untuk sesi foto outdoor.', 1),
-('GN-005', 'Gaun Pengantin Royal White Lace', 'Wedding', 'L', 'Pure White', 1750000.00, 500000.00, 'https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=600&q=80', 'Gaun pengantin full brokat Perancis dengan lengan panjang.', 1),
-('GN-006', 'Kebaya Sunda Siger Putih', 'Kebaya', 'M', 'Putih Tulang', 1100000.00, 350000.00, 'https://images.unsplash.com/photo-1595777457583-95e059d581b8?auto=format&fit=crop&w=600&q=80', 'Kebaya tradisional Sunda payet full kristal.', 1),
-('GN-007', 'Bridesmaid Dress Sage Satin', 'Bridesmaid', 'All Size', 'Sage Green', 350000.00, 100000.00, 'https://images.unsplash.com/photo-1572804013309-59a88b7e92f1?auto=format&fit=crop&w=600&q=80', 'Gaun satin lembut warna sage green untuk pendamping pengantin.', 1),
-('GN-008', 'Gaun Pesta Midnight Navy', 'Gaun Pesta', 'M', 'Navy Blue', 700000.00, 200000.00, 'https://images.unsplash.com/photo-1539008835657-9e8e9680c956?auto=format&fit=crop&w=600&q=80', 'Gaun pesta elegan warna navy dengan aksen shimmer.', 1);
+INSERT INTO `gowns` (`code`, `name`, `category`, `tier`, `size`, `color`, `rental_price`, `deposit_price`, `image_url`, `description`, `is_active`) VALUES
+('GN-001', 'Gaun Pengantin Ivory Pearl', 'Wedding', 'Premium', 'M', 'Ivory', 0.00, 0.00, 'https://images.unsplash.com/photo-1594552072238-b8a33785b261?auto=format&fit=crop&w=600&q=80', 'Gaun pengantin ballgown dengan payet mutiara elegan dan ekor panjang.', 1),
+('GN-002', 'Kebaya Modern Champagne Gold', 'Kebaya', 'Premium', 'All Size', 'Champagne Gold', 0.00, 0.00, 'https://images.unsplash.com/photo-1583939003579-730e3918a45a?auto=format&fit=crop&w=600&q=80', 'Kebaya akad modern warna champagne gold lengkap dengan selendang.', 1),
+('GN-003', 'Gaun Pesta Emerald Velvet', 'Gaun Pesta', 'Reguler', 'L', 'Emerald Green', 0.00, 0.00, 'https://images.unsplash.com/photo-1566174053879-31528523f8ae?auto=format&fit=crop&w=600&q=80', 'Gaun malam bahan velvet hijau emerald dengan potongan mermaid.', 1),
+('GN-004', 'Gaun Prewedding Dusty Pink Tulle', 'Prewedding', 'Reguler', 'S', 'Dusty Pink', 0.00, 0.00, 'https://images.unsplash.com/photo-1518895949257-7621c3c786d7?auto=format&fit=crop&w=600&q=80', 'Gaun tulle ringan bernuansa romantis, cocok untuk sesi foto outdoor.', 1),
+('GN-005', 'Gaun Pengantin Royal White Lace', 'Wedding', 'Premium', 'L', 'Pure White', 0.00, 0.00, 'https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=600&q=80', 'Gaun pengantin full brokat Perancis dengan lengan panjang.', 1),
+('GN-006', 'Kebaya Sunda Siger Putih', 'Kebaya', 'Premium', 'M', 'Putih Tulang', 0.00, 0.00, 'https://images.unsplash.com/photo-1595777457583-95e059d581b8?auto=format&fit=crop&w=600&q=80', 'Kebaya tradisional Sunda payet full kristal.', 1),
+('GN-007', 'Bridesmaid Dress Sage Satin', 'Bridesmaid', 'Reguler', 'All Size', 'Sage Green', 0.00, 0.00, 'https://images.unsplash.com/photo-1572804013309-59a88b7e92f1?auto=format&fit=crop&w=600&q=80', 'Gaun satin lembut warna sage green untuk pendamping pengantin.', 1),
+('GN-008', 'Gaun Pesta Midnight Navy', 'Gaun Pesta', 'Reguler', 'M', 'Navy Blue', 0.00, 0.00, 'https://images.unsplash.com/photo-1539008835657-9e8e9680c956?auto=format&fit=crop&w=600&q=80', 'Gaun pesta elegan warna navy dengan aksen shimmer.', 1);
 
 -- --------------------------------------------------------
 -- Sample Data: bookings (for today and upcoming dates)

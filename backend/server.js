@@ -280,6 +280,7 @@ app.get('/api/gowns', authenticate, async (req, res) => {
     const { page, limit, offset } = parsePagination(req.query);
     const search = sanitizeString(req.query.search);
     const category = sanitizeString(req.query.category);
+    const tier = sanitizeString(req.query.tier);
     const date = sanitizeString(req.query.date); // YYYY-MM-DD for POS availability check
     const availability = sanitizeString(req.query.availability); // 'ready' | 'booked' | ''
     const includeInactive = req.query.includeInactive === 'true';
@@ -310,6 +311,11 @@ app.get('/api/gowns', authenticate, async (req, res) => {
     if (category && category !== 'all') {
       conditions.push('g.category = ?');
       params.push(category);
+    }
+
+    if (tier && tier !== 'all') {
+      conditions.push('g.tier = ?');
+      params.push(tier);
     }
 
     if (date && availability === 'ready') {
@@ -412,6 +418,7 @@ app.post('/api/gowns', authenticate, upload.single('image'), async (req, res) =>
     const code = sanitizeString(req.body.code).toUpperCase();
     const name = sanitizeString(req.body.name);
     const category = sanitizeString(req.body.category) || 'Wedding';
+    const tier = ['Premium', 'Reguler'].includes(req.body.tier) ? req.body.tier : 'Reguler';
     const size = sanitizeString(req.body.size) || 'All Size';
     const color = sanitizeString(req.body.color);
     const rental_price = Number(req.body.rental_price) || 0;
@@ -419,11 +426,11 @@ app.post('/api/gowns', authenticate, upload.single('image'), async (req, res) =>
     const description = sanitizeString(req.body.description);
     const is_active = req.body.is_active === 'false' || req.body.is_active === '0' ? 0 : 1;
 
-    if (!code || !name || rental_price <= 0) {
+    if (!code || !name) {
       if (req.file) removeUploadedFile(`/uploads-fuah-makeup/${req.file.filename}`);
       return res.status(400).json({
         success: false,
-        message: 'Kode gaun, nama gaun, dan harga sewa (> 0) wajib diisi',
+        message: 'Kode gaun dan nama gaun wajib diisi',
       });
     }
 
@@ -438,9 +445,9 @@ app.post('/api/gowns', authenticate, upload.single('image'), async (req, res) =>
       : sanitizeString(req.body.image_url) || null;
 
     const [result] = await pool.query(
-      `INSERT INTO gowns (code, name, category, size, color, rental_price, deposit_price, image_url, description, is_active)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      [code, name, category, size, color, rental_price, deposit_price, image_url, description, is_active]
+      `INSERT INTO gowns (code, name, category, tier, size, color, rental_price, deposit_price, image_url, description, is_active)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [code, name, category, tier, size, color, rental_price, deposit_price, image_url, description, is_active]
     );
 
     const [created] = await pool.query('SELECT * FROM gowns WHERE id = ?', [result.insertId]);
@@ -464,6 +471,7 @@ app.put('/api/gowns/:id', authenticate, upload.single('image'), async (req, res)
     const code = sanitizeString(req.body.code || existing.code).toUpperCase();
     const name = sanitizeString(req.body.name || existing.name);
     const category = sanitizeString(req.body.category || existing.category);
+    const tier = ['Premium', 'Reguler'].includes(req.body.tier) ? req.body.tier : existing.tier || 'Reguler';
     const size = sanitizeString(req.body.size || existing.size);
     const color = req.body.color !== undefined ? sanitizeString(req.body.color) : existing.color;
     const rental_price = req.body.rental_price !== undefined ? Number(req.body.rental_price) : Number(existing.rental_price);
@@ -478,9 +486,9 @@ app.put('/api/gowns/:id', authenticate, upload.single('image'), async (req, res)
           : 1
         : existing.is_active;
 
-    if (!code || !name || rental_price <= 0) {
+    if (!code || !name) {
       if (req.file) removeUploadedFile(`/uploads-fuah-makeup/${req.file.filename}`);
-      return res.status(400).json({ success: false, message: 'Kode, nama, dan harga sewa (> 0) wajib diisi' });
+      return res.status(400).json({ success: false, message: 'Kode dan nama gaun wajib diisi' });
     }
 
     const [dup] = await pool.query('SELECT id FROM gowns WHERE code = ? AND id != ? LIMIT 1', [code, id]);
@@ -499,9 +507,9 @@ app.put('/api/gowns/:id', authenticate, upload.single('image'), async (req, res)
 
     await pool.query(
       `UPDATE gowns
-       SET code = ?, name = ?, category = ?, size = ?, color = ?, rental_price = ?, deposit_price = ?, image_url = ?, description = ?, is_active = ?
+       SET code = ?, name = ?, category = ?, tier = ?, size = ?, color = ?, rental_price = ?, deposit_price = ?, image_url = ?, description = ?, is_active = ?
        WHERE id = ?`,
-      [code, name, category, size, color, rental_price, deposit_price, image_url, description, is_active, id]
+      [code, name, category, tier, size, color, rental_price, deposit_price, image_url, description, is_active, id]
     );
 
     const [updated] = await pool.query('SELECT * FROM gowns WHERE id = ?', [id]);
@@ -659,7 +667,16 @@ app.post('/api/bookings/batch', authenticate, async (req, res) => {
 
     await conn.beginTransaction();
 
-    const totalCartPrice = items.reduce((sum, it) => sum + (Number(it.rental_price) || 0), 0);
+    const manualPackagePrice =
+      req.body.total_price !== undefined ? Math.max(0, Number(req.body.total_price) || 0) : null;
+    const perItemEqual = manualPackagePrice !== null ? Math.floor(manualPackagePrice / items.length) : 0;
+    let priceRemainder = manualPackagePrice !== null ? manualPackagePrice - perItemEqual * items.length : 0;
+
+    const totalCartPrice =
+      manualPackagePrice !== null
+        ? manualPackagePrice
+        : items.reduce((sum, it) => sum + (Number(it.rental_price) || 0), 0);
+
     let remainingDp = totalDp;
     const createdBookings = [];
     const dateCompact = rental_date.replace(/-/g, '');
@@ -689,7 +706,11 @@ app.post('/api/bookings/batch', authenticate, async (req, res) => {
         });
       }
 
-      const itemPrice = Number(gown.rental_price);
+      let itemPrice = Number(gown.rental_price) || 0;
+      if (manualPackagePrice !== null) {
+        itemPrice = perItemEqual + (i === 0 ? priceRemainder : 0);
+      }
+
       let itemDp = 0;
       if (payment_status_input === 'lunas') {
         itemDp = itemPrice;
@@ -773,7 +794,16 @@ app.post('/api/bookings/batch', authenticate, async (req, res) => {
 
     await conn.beginTransaction();
 
-    const totalCartPrice = items.reduce((sum, it) => sum + (Number(it.rental_price) || 0), 0);
+    const manualPackagePrice =
+      req.body.total_price !== undefined ? Math.max(0, Number(req.body.total_price) || 0) : null;
+    const perItemEqual = manualPackagePrice !== null ? Math.floor(manualPackagePrice / items.length) : 0;
+    let priceRemainder = manualPackagePrice !== null ? manualPackagePrice - perItemEqual * items.length : 0;
+
+    const totalCartPrice =
+      manualPackagePrice !== null
+        ? manualPackagePrice
+        : items.reduce((sum, it) => sum + (Number(it.rental_price) || 0), 0);
+
     let remainingDp = totalDp;
     const createdBookings = [];
     const dateCompact = rental_date.replace(/-/g, '');
@@ -803,7 +833,11 @@ app.post('/api/bookings/batch', authenticate, async (req, res) => {
         });
       }
 
-      const itemPrice = Number(gown.rental_price);
+      let itemPrice = Number(gown.rental_price) || 0;
+      if (manualPackagePrice !== null) {
+        itemPrice = perItemEqual + (i === 0 ? priceRemainder : 0);
+      }
+
       let itemDp = 0;
       if (payment_status_input === 'lunas') {
         itemDp = itemPrice;

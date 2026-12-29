@@ -9,6 +9,7 @@ import {
   RefreshCw,
   ArrowRight,
   CalendarDays,
+  Crown,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import DatePickerInput from '@/components/common/DatePickerInput';
@@ -48,6 +49,7 @@ export default function PosRentalPage() {
   const [customerPhone, setCustomerPhone] = useState('');
   const [bookingStatus, setBookingStatus] = useState('booked');
   const [paymentStatus, setPaymentStatus] = useState('dp');
+  const [packagePrice, setPackagePrice] = useState('');
   const [dpAmount, setDpAmount] = useState('');
   const [notes, setNotes] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -116,7 +118,7 @@ export default function PosRentalPage() {
     setPagination((prev) => ({ ...prev, page: 1 }));
   }, [dateStr, debouncedSearch, category, availability]);
 
-  const totalPrice = cart.reduce((sum, item) => sum + Number(item.rental_price || 0), 0);
+  const totalPrice = Number(packagePrice) || 0;
 
   const handleDateChange = (newDate) => {
     if (!newDate) return;
@@ -162,6 +164,13 @@ export default function PosRentalPage() {
     }
   };
 
+  const handlePackagePriceChange = (val) => {
+    setPackagePrice(val);
+    if (paymentStatus === 'lunas') {
+      setDpAmount(val);
+    }
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (cart.length === 0) {
@@ -176,11 +185,12 @@ export default function PosRentalPage() {
     setSubmitting(true);
     try {
       const payload = {
-        items: cart.map((g) => ({ gown_id: g.id, rental_price: g.rental_price })),
+        items: cart.map((g) => ({ gown_id: g.id })),
         customer_name: customerName.trim(),
         customer_phone: customerPhone.trim(),
         rental_date: dateStr,
         return_date: returnDate ? toISODate(returnDate) : null,
+        total_price: totalPrice,
         dp_amount: Number(dpAmount) || 0,
         payment_status: paymentStatus,
         booking_status: bookingStatus,
@@ -203,13 +213,14 @@ export default function PosRentalPage() {
         items: cart.map((g) => ({
           gown_name: g.name,
           gown_code: g.code,
-          rental_price: g.rental_price,
+          rental_price: cart.length === 1 ? totalPrice : 0,
         })),
       });
 
       setCart([]);
       setCustomerName('');
       setCustomerPhone('');
+      setPackagePrice('');
       setDpAmount('');
       setNotes('');
       setMobileCheckoutOpen(false);
@@ -313,8 +324,8 @@ export default function PosRentalPage() {
                   />
                   <div className="min-w-0">
                     <p className="text-xs font-bold text-stone-900 truncate">{item.name}</p>
-                    <p className="text-[11px] font-semibold text-emerald-700">
-                      {formatRupiah(item.rental_price)}
+                    <p className="text-[11px] font-semibold text-stone-500">
+                      Gaun {item.tier || 'Reguler'} • Uk. {item.size}
                     </p>
                   </div>
                 </div>
@@ -330,6 +341,14 @@ export default function PosRentalPage() {
             ))}
           </div>
         )}
+      </div>
+
+      {/* Harga Paket Manual */}
+      <div>
+        <label className="block text-xs font-semibold text-stone-700 mb-1">
+          Harga Paket Sewa (Input Manual) <span className="text-red-500">*</span>
+        </label>
+        <CurrencyInput value={packagePrice} onChange={handlePackagePriceChange} placeholder="Contoh: 2.500.000" />
       </div>
 
       {/* Status, Pembayaran, DP */}
@@ -550,13 +569,22 @@ export default function PosRentalPage() {
                         >
                           {gown.name}
                         </h3>
-                        <p
-                          className={`text-xs font-bold mt-auto pt-1.5 ${
-                            isBooked ? 'text-stone-400' : 'text-emerald-700'
-                          }`}
-                        >
-                          {formatRupiah(gown.rental_price)}
-                        </p>
+                        <div className="mt-auto pt-1.5">
+                          <span
+                            className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                              gown.tier === 'Premium'
+                                ? isBooked
+                                  ? 'bg-stone-200 text-stone-500'
+                                  : 'bg-amber-100 text-amber-800'
+                                : isBooked
+                                ? 'bg-stone-200 text-stone-500'
+                                : 'bg-stone-100 text-stone-700'
+                            }`}
+                          >
+                            {gown.tier === 'Premium' && <Crown className="w-2.5 h-2.5" />}
+                            Gaun {gown.tier || 'Reguler'}
+                          </span>
+                        </div>
                       </button>
                     );
                   })}

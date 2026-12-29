@@ -3,25 +3,27 @@ import toast from 'react-hot-toast';
 import { Loader2, Upload, Save } from 'lucide-react';
 import Modal from '@/components/common/Modal';
 import SelectInput from '@/components/common/SelectInput';
-import CurrencyInput from '@/components/common/CurrencyInput';
 import { request, getErrorMessage } from '@/utils/request';
 import { API_ENDPOINTS } from '@/utils/endpoints';
 import { resolveImageUrl } from '@/utils/format';
 
 const DEFAULT_CATEGORIES = ['Wedding', 'Kebaya', 'Gaun Pesta', 'Prewedding', 'Bridesmaid'];
 const SIZES = ['S', 'M', 'L', 'XL', 'XXL', 'All Size'];
+const TIERS = [
+  { value: 'Reguler', label: 'Gaun Reguler' },
+  { value: 'Premium', label: 'Gaun Premium' },
+];
 
-export default function GownFormModal({ isOpen, onClose, initialData, onSuccess }) {
+export default function GownFormModal({ isOpen, onClose, initialData, defaultCategory, onSuccess }) {
   const isEdit = Boolean(initialData?.id);
   const [categories, setCategories] = useState(DEFAULT_CATEGORIES);
   const [form, setForm] = useState({
     code: '',
     name: '',
     category: 'Wedding',
+    tier: 'Reguler',
     size: 'All Size',
     color: '',
-    rental_price: '',
-    deposit_price: '',
     description: '',
     is_active: true,
   });
@@ -48,10 +50,9 @@ export default function GownFormModal({ isOpen, onClose, initialData, onSuccess 
           code: initialData.code || '',
           name: initialData.name || '',
           category: initialData.category || 'Wedding',
+          tier: initialData.tier || 'Reguler',
           size: initialData.size || 'All Size',
           color: initialData.color || '',
-          rental_price: String(initialData.rental_price || ''),
-          deposit_price: String(initialData.deposit_price || ''),
           description: initialData.description || '',
           is_active: initialData.is_active !== 0,
         });
@@ -60,11 +61,10 @@ export default function GownFormModal({ isOpen, onClose, initialData, onSuccess 
         setForm({
           code: `GN-${Math.floor(100 + Math.random() * 900)}`,
           name: '',
-          category: categories[0] || 'Wedding',
+          category: defaultCategory || categories[0] || 'Wedding',
+          tier: 'Reguler',
           size: 'All Size',
           color: '',
-          rental_price: '',
-          deposit_price: '0',
           description: '',
           is_active: true,
         });
@@ -72,7 +72,7 @@ export default function GownFormModal({ isOpen, onClose, initialData, onSuccess 
       }
       setImageFile(null);
     }
-  }, [isOpen, initialData]);
+  }, [isOpen, initialData, defaultCategory]);
 
   const handleFileChange = (e) => {
     const file = e.target.files?.[0];
@@ -87,8 +87,8 @@ export default function GownFormModal({ isOpen, onClose, initialData, onSuccess 
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!form.code.trim() || !form.name.trim() || Number(form.rental_price) <= 0) {
-      toast.error('Kode gaun, nama gaun, dan harga sewa (> 0) wajib diisi');
+    if (!form.code.trim() || !form.name.trim()) {
+      toast.error('Kode gaun dan nama gaun wajib diisi');
       return;
     }
 
@@ -98,10 +98,9 @@ export default function GownFormModal({ isOpen, onClose, initialData, onSuccess 
       fd.append('code', form.code.trim().toUpperCase());
       fd.append('name', form.name.trim());
       fd.append('category', form.category);
+      fd.append('tier', form.tier);
       fd.append('size', form.size);
       fd.append('color', form.color.trim());
-      fd.append('rental_price', form.rental_price);
-      fd.append('deposit_price', form.deposit_price || '0');
       fd.append('description', form.description.trim());
       fd.append('is_active', form.is_active ? '1' : '0');
       if (imageFile) {
@@ -128,7 +127,7 @@ export default function GownFormModal({ isOpen, onClose, initialData, onSuccess 
       isOpen={isOpen}
       onClose={onClose}
       title={isEdit ? 'Edit Data Gaun' : 'Tambah Gaun Baru'}
-      subtitle="Lengkapi informasi dan foto gaun agar mudah dilihat saat transaksi"
+      subtitle="Masukkan foto, folder kategori, dan tipe gaun (Premium / Reguler)"
       maxWidth="max-w-xl"
     >
       <form onSubmit={handleSubmit} className="space-y-4">
@@ -181,9 +180,9 @@ export default function GownFormModal({ isOpen, onClose, initialData, onSuccess 
           </div>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label className="block text-xs font-semibold text-stone-700 mb-1">Kategori</label>
+            <label className="block text-xs font-semibold text-stone-700 mb-1">Folder / Kategori</label>
             <SelectInput
               options={categories.map((c) => ({ value: c, label: c }))}
               value={form.category}
@@ -191,6 +190,17 @@ export default function GownFormModal({ isOpen, onClose, initialData, onSuccess 
               isSearchable
             />
           </div>
+          <div>
+            <label className="block text-xs font-semibold text-stone-700 mb-1">Tipe Gaun</label>
+            <SelectInput
+              options={TIERS}
+              value={form.tier}
+              onChange={(val) => setForm({ ...form, tier: val })}
+            />
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label className="block text-xs font-semibold text-stone-700 mb-1">Ukuran</label>
             <SelectInput
@@ -205,30 +215,8 @@ export default function GownFormModal({ isOpen, onClose, initialData, onSuccess 
               type="text"
               value={form.color}
               onChange={(e) => setForm({ ...form, color: e.target.value })}
-              placeholder="Ivory / Gold"
+              placeholder="Merah / Ivory / Gold"
               className="w-full px-3 py-2 rounded-xl border border-stone-300 text-sm focus:outline-none focus:ring-2 focus:ring-gold-500"
-            />
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div>
-            <label className="block text-xs font-semibold text-stone-700 mb-1">
-              Harga Sewa <span className="text-red-500">*</span>
-            </label>
-            <CurrencyInput
-              value={form.rental_price}
-              onChange={(val) => setForm({ ...form, rental_price: val })}
-              placeholder="1.500.000"
-              required
-            />
-          </div>
-          <div>
-            <label className="block text-xs font-semibold text-stone-700 mb-1">Uang Jaminan / Deposit</label>
-            <CurrencyInput
-              value={form.deposit_price}
-              onChange={(val) => setForm({ ...form, deposit_price: val })}
-              placeholder="500.000"
             />
           </div>
         </div>
@@ -251,7 +239,7 @@ export default function GownFormModal({ isOpen, onClose, initialData, onSuccess 
             onChange={(e) => setForm({ ...form, is_active: e.target.checked })}
             className="rounded border-stone-300 text-gold-600 focus:ring-gold-500"
           />
-          <span className="text-xs font-medium text-stone-700">Gaun aktif & tampil di kasir</span>
+          <span className="text-xs font-medium text-stone-700">Gaun aktif &amp; tampil di kasir</span>
         </label>
 
         <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-stone-100">

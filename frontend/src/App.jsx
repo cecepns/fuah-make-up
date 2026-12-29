@@ -6,7 +6,6 @@ import LoginPage from '@/pages/LoginPage';
 import PosRentalPage from '@/pages/PosRentalPage';
 import BookingsPage from '@/pages/BookingsPage';
 import GownsPage from '@/pages/GownsPage';
-import CategoriesPage from '@/pages/CategoriesPage';
 import DashboardPage from '@/pages/DashboardPage';
 import ReportsPage from '@/pages/ReportsPage';
 import UsersPage from '@/pages/UsersPage';
@@ -64,7 +63,7 @@ export default function App() {
             <Route path="/" element={<PosRentalPage />} />
             <Route path="/bookings" element={<BookingsPage />} />
             <Route path="/gowns" element={<GownsPage />} />
-            <Route path="/categories" element={<CategoriesPage />} />
+            <Route path="/categories" element={<Navigate to="/gowns" replace />} />
             <Route path="/dashboard" element={<DashboardPage />} />
             <Route path="/reports" element={<ReportsPage />} />
             <Route path="/users" element={<UsersPage />} />
